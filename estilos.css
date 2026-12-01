@@ -1015,3 +1015,55 @@ input.sp-abonado{background:var(--input);border:2px solid var(--accent-ink);font
 .pl-mtxt{font-family:var(--f-mono);display:inline-block;min-width:120px;text-align:right}
 .sp-botones{padding-right:110px}
 @media (max-width:820px){.sp-botones{padding-right:0}.panel.sp-datos{flex-direction:column}}
+/* ---------- celular (equipo): versión mínima ---------- */
+body.movil #modal .overlay{z-index:40}
+.m-pag{display:flex;flex-direction:column;gap:12px}
+.m-vacio{color:var(--muted);text-align:center;padding:18px 8px;margin:0;line-height:1.5}
+.m-sub{font-size:13px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);margin:8px 2px 0;font-family:var(--f-body)}
+.m-lista{display:flex;flex-direction:column;gap:8px}
+.m-item{all:unset;box-sizing:border-box;cursor:pointer;display:flex;flex-direction:column;gap:3px;background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:12px 14px;font-size:14.5px}
+.m-item-t{display:flex;justify-content:space-between;gap:10px;font-size:15.5px}
+.m-item-liq{cursor:default}
+.m-acc2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.m-acc2 .btn,.m-acc3 .btn{justify-content:center;padding:11px 6px;font-size:15px}
+.m-acc3{display:flex;gap:6px;margin-top:6px;flex-wrap:wrap}
+.m-acc3 .btn{flex:1;padding:8px 6px;font-size:13.5px}
+.m-back{align-self:flex-start;padding:6px 4px!important}
+.m-pl-t{font-size:22px!important;margin:0}
+.m-pl-s{margin:-6px 0 0;font-size:14px}
+.m-chips{display:flex;gap:14px;align-items:center;flex-wrap:wrap;margin-bottom:10px}
+.m-pl-card{gap:4px}
+.m-pl-cab{display:flex;justify-content:space-between;gap:10px;font-size:14px;padding-bottom:6px;border-bottom:1px solid var(--line)}
+body.movil .m-pl #f-planilla table.m-pl-tabla{display:table;width:100%;border-collapse:collapse}
+body.movil .m-pl #f-planilla .m-pl-tabla tbody{display:table-row-group}
+body.movil .m-pl #f-planilla .m-pl-tabla tr[data-cargo]{display:table-row}
+body.movil .m-pl #f-planilla .m-pl-tabla td{display:table-cell;padding:10px 4px!important;border-bottom:1px solid var(--line)!important;vertical-align:top;text-align:left}
+body.movil .m-pl #f-planilla .m-pl-tabla td:first-child{width:30px}
+body.movil .m-pl #f-planilla .m-pl-tabla td.num{text-align:right!important;white-space:nowrap;font-weight:600}
+.m-pl-tabla td b{display:block;font-weight:600;font-size:15px}
+.m-pl-tabla td .muted{display:block;font-size:13px}
+.m-pun{display:flex;align-items:center;gap:6px;margin-top:6px;font-size:13px;color:var(--muted)}
+.m-pun .pl-pun{width:110px;padding:6px 8px!important;text-align:right}
+.m-pl tr.apagado{opacity:.45}
+.m-pl-tot{gap:10px}
+.m-fila{display:flex;justify-content:space-between;align-items:center;gap:10px;font-size:16px}
+.m-fila b{font-size:20px}
+.m-abono{width:55%;text-align:right;font-size:18px!important;font-weight:600;border:2px solid var(--accent-ink)!important}
+.m-dos{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.m-pl-tot label{display:flex;flex-direction:column;gap:4px;font-size:13px;color:var(--muted)}
+.m-pl-tot label.m-fila{flex-direction:row;font-size:16px;color:var(--fg)}
+.m-pl-tot label.check{flex-direction:row}
+.m-res{font-size:13px}
+.m-ok{justify-content:center;padding:14px!important;font-size:17px!important}
+body.movil .m-pl .conceptos{margin-top:8px}
+body.movil .m-pl .concepto-fila{grid-template-columns:1fr 1fr}
+/* historial de recibos / liquidaciones en el celular: tarjetas en vez de tabla */
+body.movil .hist-tw{overflow:visible}
+body.movil .hist-tw table,body.movil .hist-tw tbody{display:block}
+body.movil .hist-tw thead{display:none}
+body.movil .hist-tw tr{display:grid;grid-template-columns:1fr 1fr;gap:2px 10px;border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin-bottom:8px}
+body.movil .hist-tw td{display:block;border:none!important;padding:0!important;text-align:left!important}
+body.movil .hist-tw td.acciones{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+body.movil .hist-tw td.acciones .btn{flex:1;justify-content:center}
+body.movil .head .row [data-persona],body.movil .head .row [data-adelanto]{display:none}
+body.movil .head .row{gap:8px}

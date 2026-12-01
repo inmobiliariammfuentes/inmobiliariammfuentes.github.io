@@ -1,7 +1,7 @@
 // Cobranza Fuentes · Versión para el celular del sistema del equipo
 // En el teléfono el sistema se abre en una versión básica: buscar un contrato, ver y mandar recibos,
 // cobrar (generar el recibo) y liquidar. Se puede instalar como app y siempre se puede pasar a la versión completa.
-import { esc, toast, LOGO_URL } from "./comun.js?v=202611271943";
+import { esc, toast, LOGO_URL } from "./comun.js?v=202612012031";
 
 const UA = navigator.userAgent;
 export const esCelularReal = () => /Android|iPhone|iPod|Mobile/i.test(UA) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1 && innerWidth < 900);
@@ -13,46 +13,63 @@ export function modoMovil() {
 }
 export function elegirVersion(v) { try { localStorage.setItem("gestion-version", v); } catch {} location.reload(); }
 
-export const VISTAS_MOVIL = new Set(["m-buscar", "cobrar", "planilla", "liqprop"]);
+export const VISTAS_MOVIL = new Set(["m-buscar", "m-recibos", "m-liq", "planilla", "liqprop"]);
 
-/** Barra inferior con las 3 secciones. */
-export function barraMovil(actual, nPend) {
+/** Barra inferior: Buscar · Recibos · Liquidar. */
+export function barraMovil(actual, nLiq) {
   const b = (v, l, ic, n) => `<button data-vista="${v}" ${actual === v ? 'aria-current="page"' : ""}>${ic}<span>${l}</span>${n ? `<i class="mt-n">${n}</i>` : ""}</button>`;
   const ICON = {
     buscar: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>',
-    cobrar: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="6" width="20" height="12" rx="2"/><circle cx="12" cy="12" r="2.5"/><path d="M6 12h.01M18 12h.01"/></svg>',
+    recibos: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 2h12v20l-3-2-3 2-3-2-3 2z"/><path d="M9 7h6M9 11h6M9 15h4"/></svg>',
     liquidar: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M8 13h8M8 17h5"/></svg>',
   };
-  return b("m-buscar", "Buscar", ICON.buscar) + b("cobrar", "Cobrar", ICON.cobrar);
+  return b("m-buscar", "Buscar", ICON.buscar) + b("m-recibos", "Recibos", ICON.recibos) + b("m-liq", "Liquidar", ICON.liquidar, nLiq);
 }
+const norm = (s) => String(s || "").normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
 
-/** Pantalla principal en el celular: buscador de contratos con accesos directos. */
+/** Buscar: un contrato y sus 4 acciones. */
 export function vistaBuscar(ctx) {
-  const { S, q, contratos, inq, prop, deuda, money, periodo, fecha, pad5, ultimosRecibos } = ctx;
-  const t = q.trim().toLowerCase();
-  const norm = (s) => String(s || "").normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
+  const { S, q, contratos, inq, prop, deuda, money } = ctx;
+  const t = q.trim();
   const lista = t ? contratos.filter((c) => [c.direccion, inq(c), prop(c), c.carpeta, (S.personas.get(c.inquilino_id) || {}).dni, (S.personas.get(c.propietario_id) || {}).dni].some((x) => norm(x).includes(norm(t)))).slice(0, 30) : [];
   const tarjeta = (c) => {
     const d = deuda(c), saldo = d.reduce((s, x) => s + x.saldo, 0), venc = d.some((x) => x.vencido && !x.enTolerancia);
-    return `<article class="m-card"><div class="m-card-h"><div><b>${esc(c.direccion)}</b><span>${esc(inq(c))}</span></div>${c.carpeta ? `<span class="m-carp">${c.carpeta}</span>` : ""}</div>
-      <div class="m-card-d"><span class="muted">Propietario</span> ${esc(prop(c))}</div>
-      <div class="m-card-d">${saldo ? `<span class="chip ${venc ? "bad" : "warn"}">Debe ${money(saldo, c)}</span> <span class="muted">${d.map((x) => periodo(x.p)).slice(0, 2).join(", ")}${d.length > 2 ? "…" : ""}</span>` : `<span class="chip ok">Al día</span>`}</div>
-      <div class="m-acc"><button class="btn primary" data-cobrar="${c.id}">Cobrar</button><button class="btn" data-mrecibos="${c.id}">Recibos</button><button class="btn" data-liqprop="${c.propietario_id}">Liquidar</button><button class="btn" data-ficha="${c.id}">Contrato</button></div></article>`;
+    return `<article class="m-card"><div class="m-card-h"><div><b>${esc(c.direccion)}</b><span>${esc(inq(c))}</span></div>${saldo ? `<span class="chip ${venc ? "bad" : "warn"}">${money(saldo, c)}</span>` : `<span class="chip ok">Al día</span>`}</div>
+      <div class="m-card-d muted">Propietario: ${esc(prop(c))}${c.carpeta ? ` · Carpeta ${c.carpeta}` : ""}</div>
+      <div class="m-acc2"><button class="btn primary" data-cobrar="${c.id}">Cobrar</button><button class="btn" data-recibosinq="${c.inquilino_id}">Recibos</button>
+        <button class="btn" data-liqprop="${c.propietario_id}">Liquidar</button><button class="btn" data-liqsprop="${c.propietario_id}">Liquidaciones</button></div></article>`;
   };
-  const ult = ultimosRecibos(8);
-  return `<div class="m-buscar"><h1>Buscar contrato</h1>
-    <input type="search" id="q" class="m-q" placeholder="Dirección, inquilino, propietario, DNI o carpeta" value="${esc(q)}" autocomplete="off" enterkeyhint="search">
-    ${t ? (lista.map(tarjeta).join("") || `<div class="panel empty">No encontramos contratos con "${esc(q)}".</div>`)
-      : `<h2 class="m-sub">Últimos recibos</h2>${ult.map(({ p, c }) => `<button class="m-rec" data-recibo="${p.id}"><span><b>N° ${pad5(p.recibo_nro)}</b> · ${esc(c?.direccion || "")}</span><span class="muted">${fecha(p.fecha)} · ${esc(c ? inq(c) : "")}</span><b class="m-rec-m">${money(p.total, p.moneda || c)}</b></button>`).join("") || `<p class="muted">Todavía no hay recibos.</p>`}`}
-  </div>`;
+  return `<div class="m-pag"><input type="search" id="q" class="m-q" placeholder="Buscar: dirección, inquilino, propietario, DNI…" value="${esc(q)}" autocomplete="off" enterkeyhint="search">
+    ${t ? (lista.map(tarjeta).join("") || `<p class="m-vacio">No hay contratos con "${esc(q)}".</p>`) : `<p class="m-vacio">Escribí para buscar un contrato.<br>Desde la tarjeta cobrás, ves sus recibos, liquidás al dueño o ves sus liquidaciones.</p>`}</div>`;
+}
+
+/** Recibos: los últimos, con buscador. */
+export function vistaRecibos(ctx) {
+  const { q, recibos, inq, money, fecha, pad5, monPago } = ctx, t = q.trim();
+  const xs = (t ? recibos.filter(({ p, c }) => [p.recibo_nro, c?.direccion, c && inq(c)].some((x) => norm(x).includes(norm(t)))) : recibos).slice(0, 60);
+  return `<div class="m-pag"><input type="search" id="q" class="m-q" placeholder="Buscar recibo: número, dirección o inquilino" value="${esc(q)}" autocomplete="off" enterkeyhint="search">
+    <div class="m-lista">${xs.map(({ p, c }) => `<button class="m-item" data-recibo="${p.id}"><span class="m-item-t"><b>N° ${pad5(p.recibo_nro)}</b><b>${money(p.total, monPago(p, c))}</b></span><span class="muted">${esc(c ? inq(c) : "")} · ${esc(c?.direccion || "")}</span><span class="muted">${fecha(p.fecha)}${p.liquidacion_id ? " · Liquidado" : ""}</span></button>`).join("") || `<p class="m-vacio">No hay recibos.</p>`}</div></div>`;
+}
+
+/** Liquidar: propietarios con cobros sin liquidar y las últimas liquidaciones. */
+export function vistaLiquidar(ctx) {
+  const { q, pendientes, liqs, P, money, fecha, pad5 } = ctx, t = q.trim();
+  const f = (n) => !t || norm(n).includes(norm(t));
+  const pend = pendientes.filter((g) => f(P(g.pid).nombre));
+  const ult = liqs.filter((l) => !l.anulada && f(P(l.propietario_id).nombre)).slice(0, 30);
+  return `<div class="m-pag"><input type="search" id="q" class="m-q" placeholder="Buscar propietario" value="${esc(q)}" autocomplete="off" enterkeyhint="search">
+    <h2 class="m-sub">Para liquidar</h2>
+    <div class="m-lista">${pend.map((g) => `<button class="m-item" data-liqprop="${g.pid}" data-liqmon="${g.moneda}"><span class="m-item-t"><b>${esc(P(g.pid).nombre)}</b><b>${money(g.neto, g.moneda)}</b></span><span class="muted">${g.items.length} cobro${g.items.length === 1 ? "" : "s"} sin liquidar · tocá para liquidar</span></button>`).join("") || `<p class="m-vacio">No hay cobros pendientes de liquidar.</p>`}</div>
+    <h2 class="m-sub">Últimas liquidaciones</h2>
+    <div class="m-lista">${ult.map((l) => `<div class="m-item m-item-liq"><span class="m-item-t"><b>N° ${pad5(l.nro)} · ${esc(P(l.propietario_id).nombre)}</b><b>${money(l.neto, l)}</b></span><span class="muted">${fecha(l.fecha)}</span>
+      <span class="m-acc3"><button class="btn small" data-liqimp="${l.id}">Imprimir</button>${l.token ? `<button class="btn small" data-liqlink="${l.id}">Mandar link</button>` : ""}<button class="btn small" data-liqpdf="${l.id}">PDF</button></span></div>`).join("") || `<p class="m-vacio">Todavía no hay liquidaciones.</p>`}</div></div>`;
 }
 
 /** Lista de recibos de un contrato (para ver, mandar por WhatsApp o descargar). */
 export function htmlRecibos(c, pagos, { money, fecha, periodo, pad5 }) {
   return `<div class="mh"><div><h2>Recibos</h2><div class="muted">${esc(c.direccion)}</div></div><button class="x" data-cerrar aria-label="Cerrar">×</button></div>
-    ${pagos.length ? `<div class="m-recs">${pagos.slice(0, 24).map((p) => `<button class="m-rec" data-recibo="${p.id}"><span><b>N° ${pad5(p.recibo_nro)}</b>${p.anulado ? ' <span class="chip bad">Anulado</span>' : ""}</span><span class="muted">${fecha(p.fecha)} · ${periodo(p.periodo)}</span><b class="m-rec-m">${money(p.total, p.moneda || c)}</b></button>`).join("")}</div>`
-      : `<p class="muted">Este contrato todavía no tiene recibos.</p>`}
-    <div class="row"><button class="btn primary" data-cobrar="${c.id}">Cobrar y generar recibo</button></div>`;
+    ${pagos.length ? `<div class="m-lista">${pagos.slice(0, 24).map((p) => `<button class="m-item" data-recibo="${p.id}"><span class="m-item-t"><b>N° ${pad5(p.recibo_nro)}</b><b>${money(p.total, c)}</b></span><span class="muted">${fecha(p.fecha)} · ${periodo(p.periodo)}${p.anulado ? " · Anulado" : ""}</span></button>`).join("")}</div>`
+      : `<p class="muted">Este contrato todavía no tiene recibos.</p>`}`;
 }
 
 /* ---------- instalar como app ---------- */
