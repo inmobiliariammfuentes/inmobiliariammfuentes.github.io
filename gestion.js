@@ -4,18 +4,18 @@ import {
   estadoContrato, ESTADOS, contratoActivo, ultimoPeriodo, ajustesValidos, montoEn, comisionDe, deuda, deudaCargos, divisionLineas, division, proximoAjuste,
   toast, abrirModal, cerrarModal, copiar, mensajeError, wa, normCel, fmtCel, rutaArchivo, achicarImagen, verArchivo, ETIQUETA_ARCHIVO, ARCHIVOS_OK,
   pdfRecibo, pdfLiquidacion, pdfAumentos, lineasRecibo, imprimirPdf, alternarTema, botonTema, LOGO_URL, esUSD, serviciosControl, SERVICIOS_SUG, FRECUENCIAS,
-} from "./comun.js?v=202612012031";
-import { iniciarChat } from "./chat.js?v=202612012031";
-import { alternarFlotante, iniciarFlotante } from "./flotante.js?v=202612012031";
-import { revisarDatos, vistaCalidad, corregiblesFormato, csvCalidad } from "./calidad.js?v=202612012031";
-import { modoMovil, esCelularReal, VISTAS_MOVIL, barraMovil, vistaBuscar, vistaRecibos, vistaLiquidar, htmlRecibos, elegirVersion, mostrarInstalarGestion } from "./movil.js?v=202612012031";
-import { iniciarIntercom, alternarIntercom } from "./intercom.js?v=202612012031";
-import { cargarPerso, perso, persoTema, salirPerso, vistasVisibles, abrirPersonalizar } from "./personalizar.js?v=202612012031";
-import { iniciarCalculadora } from "./calculadora.js?v=202612012031";
-import { redondear, redondearCalculo, controlRedondeo, imagenAumento, imagenDetalle, textoDetalle, textoAumento, enviarImagen, modalImagenHtml, calculadoraHtml, progresion, resultadoHtml } from "./aumentos.js?v=202612012031";
-import { vDocumentos, montarDocumentos, abrirRenovacion as docRenovacion, tabDocumentos } from "./documentos.js?v=202612012031";
-import { leerTextoWord, detectarDatos, claveDireccion } from "./contrato-word.js?v=202612012031";
-import { cargarIndices, calcularAumento, calcularDesdeInicio, indiceAutomatico, FUENTES } from "./indices.js?v=202612012031";
+} from "./comun.js?v=202612021311";
+import { iniciarChat } from "./chat.js?v=202612021311";
+import { alternarFlotante, iniciarFlotante } from "./flotante.js?v=202612021311";
+import { revisarDatos, vistaCalidad, corregiblesFormato, csvCalidad } from "./calidad.js?v=202612021311";
+import { modoMovil, esCelularReal, VISTAS_MOVIL, barraMovil, vistaBuscar, vistaRecibos, vistaLiquidar, htmlRecibos, elegirVersion, mostrarInstalarGestion } from "./movil.js?v=202612021311";
+import { iniciarIntercom, alternarIntercom } from "./intercom.js?v=202612021311";
+import { cargarPerso, perso, persoTema, salirPerso, vistasVisibles, abrirPersonalizar } from "./personalizar.js?v=202612021311";
+import { iniciarCalculadora } from "./calculadora.js?v=202612021311";
+import { redondear, redondearCalculo, controlRedondeo, imagenAumento, imagenDetalle, textoDetalle, textoAumento, enviarImagen, modalImagenHtml, calculadoraHtml, progresion, resultadoHtml } from "./aumentos.js?v=202612021311";
+import { vDocumentos, montarDocumentos, abrirRenovacion as docRenovacion, tabDocumentos } from "./documentos.js?v=202612021311";
+import { leerTextoWord, detectarDatos, claveDireccion } from "./contrato-word.js?v=202612021311";
+import { cargarIndices, calcularAumento, calcularDesdeInicio, indiceAutomatico, FUENTES } from "./indices.js?v=202612021311";
 
 const $ = (s) => document.querySelector(s);
 // usuarios del equipo sin email: "lucia" se guarda como lucia@equipo.inmobiliariammfuentes.com
@@ -914,7 +914,7 @@ function vPlanillaMovil() {
           <span class="muted">${periodo(x.p)}${x.vencido && g.tipo === "alquiler" && !x.enTolerancia ? ` · <span style="color:var(--bad)">${x.dias} días de atraso</span>` : ""}</span>
           <input type="number" class="pl-monto" value="${g.saldo}" hidden><input type="checkbox" class="pl-adm" ${g.admin ? "checked" : ""} hidden>
           <span class="m-pun" ${+pu > 0 ? "" : "hidden"}>Punitorio <input type="number" class="pl-pun" step="0.01" min="0" value="${pu}" inputmode="decimal"><input type="checkbox" class="pl-punchk" ${+pu > 0 ? "checked" : ""} aria-label="Cobrar punitorio"></span></td>
-        <td class="num"><span class="pl-tot"></span></td></tr>`);
+        <td class="num"><span class="pl-tot"></span><button type="button" class="pl-lapiz" data-editcargo="${g.id}" aria-label="Cambiar el importe">✎</button></td></tr>`);
     } }
   const ps = pgDe(c), hace30 = ymSumar(ymHoy(), -1) + isoHoy().slice(7);
   const el = ps.filter((p) => p.anulado && +p.recibo_nro >= 1000 && +p.recibo_nro < 1000000 && p.fecha >= hace30).sort((a, b) => b.recibo_nro - a.recibo_nro)[0];
@@ -977,7 +977,7 @@ function vPlanilla() {
         <td>${cuenta}</td>
         <td>${parcial ? "Saldo s/" : ""}${esc(g.descripcion)}${g.tipo !== "alquiler" ? ` <button type="button" class="pl-lapiz" data-editcargo="${g.id}" title="Cambiar el importe de este concepto (también los meses que siguen)" aria-label="Editar ${esc(g.descripcion)}">✎</button>` : ""}${si === -1 ? ' <span class="chip acc">Resta al inquilino</span>' : si === 0 ? ' <span class="chip">No afecta al inquilino</span>' : ""}${g.propietario === 0 ? ' <span class="chip">No va al propietario</span>' : g.propietario === -1 ? ' <span class="chip">Resta al propietario</span>' : ""}${x.vencido && g.tipo === "alquiler" ? (x.enTolerancia ? ' <span class="chip warn">En tolerancia</span>' : ` <span class="chip bad">${x.dias} días</span>`) : ""}</td>
         <td style="text-align:center"><input type="checkbox" disabled ${parcial ? "checked" : ""} aria-label="Es saldo de un pago anterior" title="${parcial ? "Saldo de un pago parcial anterior (total original " + money(g.monto, cm) + ")" : ""}"></td>
-        <td class="pl-mcel">${si === -1 ? "− " : ""}<span class="pl-mtxt">${money(g.saldo, cm)}</span><input type="number" class="pl-monto" step="0.01" min="0" max="${g.saldo}" value="${g.saldo}" hidden aria-label="Importe a cobrar"><button type="button" class="pl-lapiz" data-editmonto title="Cobrar otro importe en este renglón" aria-label="Cambiar el importe a cobrar">✎</button></td>
+        <td class="pl-mcel">${si === -1 ? "− " : ""}<span class="pl-mtxt">${money(g.saldo, cm)}</span><input type="number" class="pl-monto" step="0.01" min="0" max="${g.saldo}" value="${g.saldo}" hidden aria-label="Importe a cobrar"><button type="button" class="pl-lapiz" data-editcargo="${g.id}" title="Cambiar el importe (este mes o también los siguientes)" aria-label="Cambiar el importe">✎</button></td>
         <td class="pl-pcel"><input type="number" class="pl-pun" step="0.01" min="0" value="${pu}" aria-label="Punitorio" title="${x.punitorioSugerido ? "Sugerido " + money(x.punitorioSugerido, cm) : ""}"><input type="checkbox" class="pl-punchk" ${+pu > 0 ? "checked" : ""} aria-label="Cobrar punitorio de este renglón"></td>
         <td style="text-align:center"><input type="checkbox" class="pl-adm" aria-label="Aplica administración" ${g.admin ? "checked" : ""}></td>
         <td class="num"><span class="pl-tot"></span> <input type="checkbox" class="pl-sel" aria-label="Cobrar este renglón" ${x.p <= hasta ? "checked" : ""}></td></tr>`);
@@ -1900,7 +1900,10 @@ function modalEditarCargo(id) {
     <form class="form" id="f-editcargo" data-id="${g.id}">
       <label class="full">Importe de este mes<input type="text" inputmode="decimal" name="monto" value="${esc(String(+g.monto).replace(".", ","))}" required autofocus autocomplete="off"></label>
       <p class="full muted" style="margin:0">Importe actual: ${money(g.monto, c)}${pagado > 0 ? ` · ya se cobraron ${money(pagado, c)}` : ""}.</p>
-      ${fijo ? `<label class="full check"><input type="checkbox" name="siguientes"> Usar este importe también en los meses siguientes${k.monto ? ` (hoy: ${money(k.monto, c)})` : ""}</label>` : k ? `<p class="full muted" style="margin:0">Este concepto se calcula como porcentaje del alquiler: el cambio vale solo para este mes.</p>` : ""}
+      ${fijo || g.tipo === "alquiler" ? `<fieldset class="full ec-alc"><legend>¿Para qué meses?</legend>
+        <label class="check"><input type="radio" name="alcance" value="mes" checked> Solo ${periodo(g.periodo)}</label>
+        <label class="check"><input type="radio" name="alcance" value="siguientes"> ${periodo(g.periodo)} y los meses siguientes${g.tipo === "alquiler" ? " (hasta el próximo aumento, que se sigue calculando desde el primer mes)" : k?.monto ? ` (hoy: ${money(k.monto, c)})` : ""}</label></fieldset>`
+        : k ? `<p class="full muted" style="margin:0">Este concepto se calcula como porcentaje del alquiler: el cambio vale solo para este mes.</p>` : `<p class="full muted" style="margin:0">Es un concepto de este mes solamente.</p>`}
       <div class="full row"><button class="btn primary" type="submit">Guardar</button><button class="btn" type="button" data-cerrar>Cancelar</button></div>
     </form>`);
   setTimeout(() => { const i = document.querySelector("#f-editcargo [name=monto]"); i?.focus(); i?.select(); }, 30);
@@ -2073,7 +2076,7 @@ async function leerComprobantes(files) {
       ${hechos === S.lc.length ? `<div class="row"><button class="btn primary" data-a="lc-guardar">Guardar los marcados</button><span class="muted">Solo se completan los datos que el propietario no tiene cargados.</span></div>` : ""}`;
   };
   pintar();
-  const { leerComprobante } = await import("./comprobante-ocr.js?v=202612012031");
+  const { leerComprobante } = await import("./comprobante-ocr.js?v=202612021311");
   const nombresProp = props.map((p) => p.nombre);
   for (const x of S.lc) {
     if (!$("#lc-res")) return;
@@ -2125,7 +2128,7 @@ async function ocrPersona(file) {
   const res = $("#pe-ocr-res"), f = $("#f-persona"); if (!res || !f) return;
   res.innerHTML = `<span class="muted">Leyendo el comprobante…</span>`;
   try {
-    const { leerComprobante } = await import("./comprobante-ocr.js?v=202612012031");
+    const { leerComprobante } = await import("./comprobante-ocr.js?v=202612021311");
     const r = await leerComprobante(file, (p) => { if (res.isConnected) res.innerHTML = `<span class="muted">Leyendo el comprobante… ${p}%</span>`; }, [f.elements.nombre?.value || ""]);
     S.ocrOpc = r.opciones || [];
     const campos = [["cbu", "CBU / CVU", r.cbu], ["alias", "Alias", r.alias], ["titular", "Titular", r.titular], ["banco", "Banco", r.banco]];
@@ -2248,7 +2251,6 @@ document.addEventListener("click", async (ev) => {
     if (d.liqprop) { abrirLiqProp(d.liqprop, d.liqmon); return; }
     if (d.lpmon) { S.lpMon = d.lpmon; render(); return; }
     if (d.plmon) { S.pl.mon = d.plmon; render(); return; }
-    if (d.editmonto !== undefined) { const td = el.closest("td"), i = td.querySelector(".pl-monto"); td.querySelector(".pl-mtxt").hidden = true; i.hidden = false; i.focus(); i.select(); return; }
     if (d.borrarcargo) { const g = [...S.cg.values()].flat().find((x) => x.id === +d.borrarcargo);
       if (!confirmar("¿Borrar?")) return;
       if (await rpc("borrar_cargo", { p_cargo: +d.borrarcargo }, "Renglón borrado")) await recargar(); return; }
@@ -2510,7 +2512,7 @@ document.addEventListener("submit", async (ev) => {
       cerrarModal(); await recargar(`Listo: ${filas.length} pedidos nuevos en ${cs.length} contratos`); return;
     }
     if (f.id === "f-editcargo") {
-      const g = await rpc("editar_importe_cargo", { p_cargo: +f.dataset.id, p_monto: +String(v.monto).replace(/\./g, "").replace(",", ".") || 0, p_siguientes: !!f.siguientes?.checked }, "Importe actualizado");
+      const g = await rpc("editar_importe_cargo", { p_cargo: +f.dataset.id, p_monto: +String(v.monto).replace(/\./g, "").replace(",", ".") || 0, p_siguientes: v.alcance === "siguientes" }, "Importe actualizado");
       if (g) { cerrarModal(); await cargarTodo(); render(); }
       return;
     }
