@@ -1067,3 +1067,4 @@ body.movil .hist-tw td.acciones{grid-column:1/-1;display:flex;flex-wrap:wrap;gap
 body.movil .hist-tw td.acciones .btn{flex:1;justify-content:center}
 body.movil .head .row [data-persona],body.movil .head .row [data-adelanto]{display:none}
 body.movil .head .row{gap:8px}
+.aviso-cambios{position:fixed;left:50%;transform:translateX(-50%);top:14px;z-index:60;display:flex;align-items:center;gap:12px;background:var(--surface);border:1px solid var(--accent-ink);border-radius:999px;padding:8px 10px 8px 16px;box-shadow:0 6px 20px rgba(0,0,0,.15);font-weight:600}
