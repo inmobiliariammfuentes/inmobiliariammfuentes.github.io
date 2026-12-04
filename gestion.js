@@ -4,18 +4,18 @@ import {
   estadoContrato, ESTADOS, contratoActivo, ultimoPeriodo, ajustesValidos, montoEn, comisionDe, deuda, deudaCargos, divisionLineas, division, proximoAjuste,
   toast, abrirModal, cerrarModal, copiar, mensajeError, wa, normCel, fmtCel, rutaArchivo, achicarImagen, verArchivo, ETIQUETA_ARCHIVO, ARCHIVOS_OK,
   pdfRecibo, pdfLiquidacion, pdfAumentos, lineasRecibo, imprimirPdf, alternarTema, botonTema, LOGO_URL, esUSD, serviciosControl, SERVICIOS_SUG, FRECUENCIAS,
-} from "./comun.js?v=202612041550";
-import { iniciarChat } from "./chat.js?v=202612041550";
-import { alternarFlotante, iniciarFlotante } from "./flotante.js?v=202612041550";
-import { revisarDatos, vistaCalidad, corregiblesFormato, csvCalidad } from "./calidad.js?v=202612041550";
-import { modoMovil, esCelularReal, VISTAS_MOVIL, barraMovil, vistaBuscar, vistaRecibos, vistaLiquidar, htmlRecibos, elegirVersion, mostrarInstalarGestion } from "./movil.js?v=202612041550";
-import { iniciarIntercom, alternarIntercom } from "./intercom.js?v=202612041550";
-import { cargarPerso, perso, persoTema, salirPerso, vistasVisibles, abrirPersonalizar } from "./personalizar.js?v=202612041550";
-import { iniciarCalculadora } from "./calculadora.js?v=202612041550";
-import { redondear, redondearCalculo, controlRedondeo, imagenAumento, imagenDetalle, textoDetalle, textoAumento, enviarImagen, modalImagenHtml, calculadoraHtml, progresion, resultadoHtml } from "./aumentos.js?v=202612041550";
-import { vDocumentos, montarDocumentos, abrirRenovacion as docRenovacion, tabDocumentos } from "./documentos.js?v=202612041550";
-import { leerTextoWord, detectarDatos, claveDireccion } from "./contrato-word.js?v=202612041550";
-import { cargarIndices, calcularAumento, calcularDesdeInicio, indiceAutomatico, FUENTES } from "./indices.js?v=202612041550";
+} from "./comun.js?v=202612041628";
+import { iniciarChat } from "./chat.js?v=202612041628";
+import { alternarFlotante, iniciarFlotante } from "./flotante.js?v=202612041628";
+import { revisarDatos, vistaCalidad, corregiblesFormato, csvCalidad } from "./calidad.js?v=202612041628";
+import { modoMovil, esCelularReal, VISTAS_MOVIL, barraMovil, vistaBuscar, vistaRecibos, vistaLiquidar, htmlRecibos, elegirVersion, mostrarInstalarGestion } from "./movil.js?v=202612041628";
+import { iniciarIntercom, alternarIntercom } from "./intercom.js?v=202612041628";
+import { cargarPerso, perso, persoTema, salirPerso, vistasVisibles, abrirPersonalizar } from "./personalizar.js?v=202612041628";
+import { iniciarCalculadora } from "./calculadora.js?v=202612041628";
+import { redondear, redondearCalculo, controlRedondeo, imagenAumento, imagenDetalle, textoDetalle, textoAumento, enviarImagen, modalImagenHtml, calculadoraHtml, progresion, resultadoHtml } from "./aumentos.js?v=202612041628";
+import { vDocumentos, montarDocumentos, abrirRenovacion as docRenovacion, tabDocumentos } from "./documentos.js?v=202612041628";
+import { leerTextoWord, detectarDatos, claveDireccion } from "./contrato-word.js?v=202612041628";
+import { cargarIndices, calcularAumento, calcularDesdeInicio, indiceAutomatico, FUENTES } from "./indices.js?v=202612041628";
 
 const $ = (s) => document.querySelector(s);
 // usuarios del equipo sin email: "lucia" se guarda como lucia@equipo.inmobiliariammfuentes.com
@@ -921,6 +921,11 @@ function abrirPlanilla(cid, eid) {
   S.pl = { cid: +cid, eid: eid ? +eid : null, volver: S.view, mon: null }; S.plTab = "planilla"; S.view = "planilla"; cerrarModal(); render(); scrollTo(0, 0);
 }
 // celular: planilla mínima para cobrar (mismos campos que la de la computadora, así se confirma igual)
+// lo que se tildó o destildó en la planilla se recuerda mientras se trabaja en ese contrato (al guardar un concepto,
+// cambiar un importe o actualizar, no se pierde la selección). Los renglones nuevos vienen tildados.
+function plSel(id, def) { const m = S.pl?.sel; return m && m.has(id) ? m.get(id) : (S.pl?.eid ? def : true); }
+function recordarSel() { const f = $("#f-planilla"); if (!f || !S.pl) return; S.pl.sel = S.pl.sel || new Map();
+  for (const r of f.querySelectorAll("tr[data-cargo]")) S.pl.sel.set(+r.dataset.cargo, r.querySelector(".pl-sel").checked); }
 function vPlanillaMovil() {
   const c = S.contratos.get(S.pl.cid); if (!c) return `<div class="empty">Contrato no encontrado.</div>`;
   const e = S.pl.eid ? S.envios.find((x) => x.id === S.pl.eid) : null;
@@ -932,7 +937,7 @@ function vPlanillaMovil() {
       const pu = !puesto && g.tipo === "alquiler" ? x.punitorio : 0; if (g.tipo === "alquiler") puesto = true;
       const si = g.inquilino ?? 1, parcial = +g.saldo < +g.monto - 0.009;
       filas.push(`<tr data-cargo="${g.id}" data-prop="${g.propietario}" data-inq="${si}" data-per="${x.p}" data-vto="${x.vto}" data-dias="${x.vencido && !x.enTolerancia ? x.dias : 0}" data-tipo="${g.tipo}"${x.bonificado ? " data-bonif" : ""}>
-        <td><input type="checkbox" class="pl-sel" aria-label="Cobrar este renglón" ${x.p <= hasta ? "checked" : ""}></td>
+        <td><input type="checkbox" class="pl-sel" aria-label="Cobrar este renglón" ${plSel(g.id, x.p <= hasta) ? "checked" : ""}></td>
         <td><b>${parcial ? "Saldo s/" : ""}${esc(g.descripcion)}</b>${si === -1 ? ' <span class="chip acc">Descuento</span>' : ""}
           <span class="muted">${periodo(x.p)}${x.vencido && g.tipo === "alquiler" && !x.enTolerancia ? ` · <span style="color:var(--bad)">${x.dias} días de atraso</span>` : ""}</span>
           <input type="number" class="pl-monto" value="${g.saldo}" hidden><input type="checkbox" class="pl-adm" ${g.admin ? "checked" : ""} hidden>
@@ -1003,7 +1008,7 @@ function vPlanilla() {
         <td class="pl-mcel">${si === -1 ? "− " : ""}<span class="pl-mtxt">${money(g.saldo, cm)}</span><input type="number" class="pl-monto" step="0.01" min="0" max="${g.saldo}" value="${g.saldo}" hidden aria-label="Importe a cobrar"><button type="button" class="pl-lapiz" data-editcargo="${g.id}" title="Cambiar el importe (este mes o también los siguientes)" aria-label="Cambiar el importe">✎</button></td>
         <td class="pl-pcel"><input type="number" class="pl-pun" step="0.01" min="0" value="${pu}" aria-label="Punitorio" title="${x.punitorioSugerido ? "Sugerido " + money(x.punitorioSugerido, cm) : ""}"><input type="checkbox" class="pl-punchk" ${+pu > 0 ? "checked" : ""} aria-label="Cobrar punitorio de este renglón"></td>
         <td style="text-align:center"><input type="checkbox" class="pl-adm" aria-label="Aplica administración" ${g.admin ? "checked" : ""}></td>
-        <td class="num"><span class="pl-tot"></span> <input type="checkbox" class="pl-sel" aria-label="Cobrar este renglón" ${x.p <= hasta ? "checked" : ""}></td></tr>`);
+        <td class="num"><span class="pl-tot"></span> <input type="checkbox" class="pl-sel" aria-label="Cobrar este renglón" ${plSel(g.id, x.p <= hasta) ? "checked" : ""}></td></tr>`);
     }
   }
   const banner = e ? `<section class="panel"><div class="ph"><div><b>Envío del portal · ${periodo(e.periodo)}</b><div class="muted">Enviado el ${fecha(e.created_at)} · declaró ${money(e.monto_propietario, c)} al propietario y ${money(e.monto_inmobiliaria, c)} a la inmobiliaria</div></div><button class="btn danger" data-rechazar="${e.id}">Rechazar</button></div>
@@ -1092,6 +1097,7 @@ function totalesPlanilla() {
   return { x, c, base, total: r2(total), prop: r2(prop), hon: r2(hon) };
 }
 function planillaTotal() {
+  { const ss = [...document.querySelectorAll("#f-planilla .pl-sel")], td = $("#pl-todos"); if (td && ss.length) td.checked = ss.every((x) => x.checked); }
   { const g = $(".pl-guardar-c"); if (g) g.hidden = !document.querySelector("#pl-conceptos .concepto-fila"); }
   const t = totalesPlanilla(); if (!t) return; const { x, c, base, total, prop, hon } = t;
   const num = (n) => money(n, c);
@@ -2099,7 +2105,7 @@ async function leerComprobantes(files) {
       ${hechos === S.lc.length ? `<div class="row"><button class="btn primary" data-a="lc-guardar">Guardar los marcados</button><span class="muted">Solo se completan los datos que el propietario no tiene cargados.</span></div>` : ""}`;
   };
   pintar();
-  const { leerComprobante } = await import("./comprobante-ocr.js?v=202612041550");
+  const { leerComprobante } = await import("./comprobante-ocr.js?v=202612041628");
   const nombresProp = props.map((p) => p.nombre);
   for (const x of S.lc) {
     if (!$("#lc-res")) return;
@@ -2151,7 +2157,7 @@ async function ocrPersona(file) {
   const res = $("#pe-ocr-res"), f = $("#f-persona"); if (!res || !f) return;
   res.innerHTML = `<span class="muted">Leyendo el comprobante…</span>`;
   try {
-    const { leerComprobante } = await import("./comprobante-ocr.js?v=202612041550");
+    const { leerComprobante } = await import("./comprobante-ocr.js?v=202612041628");
     const r = await leerComprobante(file, (p) => { if (res.isConnected) res.innerHTML = `<span class="muted">Leyendo el comprobante… ${p}%</span>`; }, [f.elements.nombre?.value || ""]);
     S.ocrOpc = r.opciones || [];
     const campos = [["cbu", "CBU / CVU", r.cbu], ["alias", "Alias", r.alias], ["titular", "Titular", r.titular], ["banco", "Banco", r.banco]];
@@ -2469,6 +2475,7 @@ document.addEventListener("change", async (ev) => {
   }
   if (t.dataset?.plmon) { S.pl.mon = t.dataset.plmon; render(); return; }
   if (t.id === "pl-todos") { document.querySelectorAll("#f-planilla .pl-sel").forEach((x) => (x.checked = t.checked)); planillaTotal(); }
+  if (t.id === "pl-todos" || t.classList?.contains("pl-sel")) recordarSel();
   if (t.id === "lp-todos") { document.querySelectorAll("#f-liqprop .lp-sel").forEach((x) => (x.checked = t.checked)); liqPropTotal(); }
   if (t.closest && (t.closest("#f-planilla") || t.closest("#f-liqprop"))) { planillaTotal(); liqPropTotal(); }
   if (t.id === "caja-mes" && t.value) { S.cajaMes = t.value; S.cajaDia = t.value === ymHoy() ? isoHoy() : t.value + "-01"; await cargarCaja(); render(); }
