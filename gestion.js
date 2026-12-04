@@ -4,18 +4,18 @@ import {
   estadoContrato, ESTADOS, contratoActivo, ultimoPeriodo, ajustesValidos, montoEn, comisionDe, deuda, deudaCargos, divisionLineas, division, proximoAjuste,
   toast, abrirModal, cerrarModal, copiar, mensajeError, wa, normCel, fmtCel, rutaArchivo, achicarImagen, verArchivo, ETIQUETA_ARCHIVO, ARCHIVOS_OK,
   pdfRecibo, pdfLiquidacion, pdfAumentos, lineasRecibo, imprimirPdf, alternarTema, botonTema, LOGO_URL, esUSD, serviciosControl, SERVICIOS_SUG, FRECUENCIAS,
-} from "./comun.js?v=202612041102";
-import { iniciarChat } from "./chat.js?v=202612041102";
-import { alternarFlotante, iniciarFlotante } from "./flotante.js?v=202612041102";
-import { revisarDatos, vistaCalidad, corregiblesFormato, csvCalidad } from "./calidad.js?v=202612041102";
-import { modoMovil, esCelularReal, VISTAS_MOVIL, barraMovil, vistaBuscar, vistaRecibos, vistaLiquidar, htmlRecibos, elegirVersion, mostrarInstalarGestion } from "./movil.js?v=202612041102";
-import { iniciarIntercom, alternarIntercom } from "./intercom.js?v=202612041102";
-import { cargarPerso, perso, persoTema, salirPerso, vistasVisibles, abrirPersonalizar } from "./personalizar.js?v=202612041102";
-import { iniciarCalculadora } from "./calculadora.js?v=202612041102";
-import { redondear, redondearCalculo, controlRedondeo, imagenAumento, imagenDetalle, textoDetalle, textoAumento, enviarImagen, modalImagenHtml, calculadoraHtml, progresion, resultadoHtml } from "./aumentos.js?v=202612041102";
-import { vDocumentos, montarDocumentos, abrirRenovacion as docRenovacion, tabDocumentos } from "./documentos.js?v=202612041102";
-import { leerTextoWord, detectarDatos, claveDireccion } from "./contrato-word.js?v=202612041102";
-import { cargarIndices, calcularAumento, calcularDesdeInicio, indiceAutomatico, FUENTES } from "./indices.js?v=202612041102";
+} from "./comun.js?v=202612041550";
+import { iniciarChat } from "./chat.js?v=202612041550";
+import { alternarFlotante, iniciarFlotante } from "./flotante.js?v=202612041550";
+import { revisarDatos, vistaCalidad, corregiblesFormato, csvCalidad } from "./calidad.js?v=202612041550";
+import { modoMovil, esCelularReal, VISTAS_MOVIL, barraMovil, vistaBuscar, vistaRecibos, vistaLiquidar, htmlRecibos, elegirVersion, mostrarInstalarGestion } from "./movil.js?v=202612041550";
+import { iniciarIntercom, alternarIntercom } from "./intercom.js?v=202612041550";
+import { cargarPerso, perso, persoTema, salirPerso, vistasVisibles, abrirPersonalizar } from "./personalizar.js?v=202612041550";
+import { iniciarCalculadora } from "./calculadora.js?v=202612041550";
+import { redondear, redondearCalculo, controlRedondeo, imagenAumento, imagenDetalle, textoDetalle, textoAumento, enviarImagen, modalImagenHtml, calculadoraHtml, progresion, resultadoHtml } from "./aumentos.js?v=202612041550";
+import { vDocumentos, montarDocumentos, abrirRenovacion as docRenovacion, tabDocumentos } from "./documentos.js?v=202612041550";
+import { leerTextoWord, detectarDatos, claveDireccion } from "./contrato-word.js?v=202612041550";
+import { cargarIndices, calcularAumento, calcularDesdeInicio, indiceAutomatico, FUENTES } from "./indices.js?v=202612041550";
 
 const $ = (s) => document.querySelector(s);
 // usuarios del equipo sin email: "lucia" se guarda como lucia@equipo.inmobiliariammfuentes.com
@@ -142,34 +142,26 @@ async function salirPlanilla(cid) {
   if (data) { await cargarTodo(); render(); }
 }
 /* ---------- cambios hechos en otra computadora: se ven solos ---------- */
-// Cuando alguien cobra, liquida o cambia algo en otra PC, esta se actualiza sola a los pocos segundos.
-// Si justo se está escribiendo o hay una ventana abierta, no se interrumpe: aparece un aviso para actualizar.
-let tCambio = null;
-const ocupado = () => !!document.querySelector("#modal .overlay") || (document.activeElement && document.activeElement.closest?.("#main form, #main .conceptos") && /INPUT|SELECT|TEXTAREA/.test(document.activeElement.tagName)) || $("#pl-acuenta")?.dataset.tocado === "1" || !!document.querySelector("#main .concepto-fila");
-function avisoCambios(mostrar) {
-  let a = $("#aviso-cambios");
-  if (!mostrar) { a?.remove(); return; }
-  if (a) return;
-  a = document.createElement("div"); a.id = "aviso-cambios"; a.className = "aviso-cambios"; a.setAttribute("role", "status");
-  a.innerHTML = `<span>Hubo cambios en otra computadora</span><button class="btn small primary" type="button">Actualizar</button>`;
-  a.querySelector("button").onclick = () => refrescarEnVivo(true);
-  document.body.appendChild(a);
-}
-async function refrescarEnVivo(forzar) {
+// Cuando alguien cobra, liquida o cambia algo en otra PC, esta se actualiza sola, sin avisos.
+// Si justo se está cobrando, liquidando, escribiendo o hay una ventana abierta, se espera a que termine y se actualiza sola.
+let tCambio = null, tEspera = null;
+const ocupado = () => ["planilla", "liqprop", "nuevo"].includes(S.view) || !!document.querySelector("#modal .overlay")
+  || (document.activeElement && /INPUT|SELECT|TEXTAREA/.test(document.activeElement.tagName) && document.activeElement.id !== "q");
+async function refrescarEnVivo() {
   if (!S.cargado) return;
-  if (!forzar && ocupado()) { avisoCambios(true); return; }
-  avisoCambios(false);
-  const y = scrollY, foco = document.activeElement?.id, val = foco ? document.activeElement.value : null;
-  try { await cargarTodo(true); render(); scrollTo(0, y); if (foco && $("#" + foco)) { const n = $("#" + foco); n.focus(); if (val != null && n.value !== val) n.value = val; } } catch { /* se vuelve a intentar con el próximo cambio */ }
+  if (ocupado()) { clearTimeout(tEspera); tEspera = setTimeout(refrescarEnVivo, 3000); return; }
+  clearTimeout(tEspera);
+  const y = scrollY, foco = document.activeElement?.id, pos = document.activeElement?.selectionStart;
+  try { await cargarTodo(true); render(); scrollTo(0, y); if (foco && $("#" + foco)) { const n = $("#" + foco); n.focus(); try { if (pos != null) n.setSelectionRange(pos, pos); } catch {} } } catch { /* se vuelve a intentar con el próximo cambio */ }
 }
-function cambioRemoto() { clearTimeout(tCambio); tCambio = setTimeout(() => refrescarEnVivo(false), 1500); }
+function cambioRemoto() { clearTimeout(tCambio); tCambio = setTimeout(refrescarEnVivo, 1500); }
 function sincronizarEnVivo() {
   const ch = sb.channel("cambios-sistema");
   for (const t of ["pagos", "cargos", "liquidaciones", "contratos", "ajustes", "conceptos_fijos", "adelantos", "personas"]) ch.on("postgres_changes", { event: "*", schema: "public", table: t }, cambioRemoto);
   ch.subscribe();
   // por si se corta la conexión: al volver a la pestaña y cada 3 minutos se revisa igual
-  document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible" && Date.now() - (S.ultCarga || 0) > 30000) refrescarEnVivo(false); });
-  setInterval(() => { if (document.visibilityState === "visible" && Date.now() - (S.ultCarga || 0) > 170000) refrescarEnVivo(false); }, 60000);
+  document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible" && Date.now() - (S.ultCarga || 0) > 30000) refrescarEnVivo(); });
+  setInterval(() => { if (document.visibilityState === "visible" && Date.now() - (S.ultCarga || 0) > 170000) refrescarEnVivo(); }, 60000);
 }
 async function recargar(msg) {
   try { await cargarTodo(); render(); if (msg) toast(msg); } catch (e) { toast(mensajeError(e), "bad"); }
@@ -2107,7 +2099,7 @@ async function leerComprobantes(files) {
       ${hechos === S.lc.length ? `<div class="row"><button class="btn primary" data-a="lc-guardar">Guardar los marcados</button><span class="muted">Solo se completan los datos que el propietario no tiene cargados.</span></div>` : ""}`;
   };
   pintar();
-  const { leerComprobante } = await import("./comprobante-ocr.js?v=202612041102");
+  const { leerComprobante } = await import("./comprobante-ocr.js?v=202612041550");
   const nombresProp = props.map((p) => p.nombre);
   for (const x of S.lc) {
     if (!$("#lc-res")) return;
@@ -2159,7 +2151,7 @@ async function ocrPersona(file) {
   const res = $("#pe-ocr-res"), f = $("#f-persona"); if (!res || !f) return;
   res.innerHTML = `<span class="muted">Leyendo el comprobante…</span>`;
   try {
-    const { leerComprobante } = await import("./comprobante-ocr.js?v=202612041102");
+    const { leerComprobante } = await import("./comprobante-ocr.js?v=202612041550");
     const r = await leerComprobante(file, (p) => { if (res.isConnected) res.innerHTML = `<span class="muted">Leyendo el comprobante… ${p}%</span>`; }, [f.elements.nombre?.value || ""]);
     S.ocrOpc = r.opciones || [];
     const campos = [["cbu", "CBU / CVU", r.cbu], ["alias", "Alias", r.alias], ["titular", "Titular", r.titular], ["banco", "Banco", r.banco]];
