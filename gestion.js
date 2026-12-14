@@ -4,18 +4,18 @@ import {
   estadoContrato, ESTADOS, contratoActivo, ultimoPeriodo, ajustesValidos, montoEn, comisionDe, deuda, deudaCargos, divisionLineas, division, proximoAjuste,
   toast, abrirModal, cerrarModal, copiar, mensajeError, wa, normCel, fmtCel, rutaArchivo, achicarImagen, verArchivo, ETIQUETA_ARCHIVO, ARCHIVOS_OK,
   pdfRecibo, pdfLiquidacion, pdfAumentos, lineasRecibo, imprimirPdf, alternarTema, botonTema, LOGO_URL, esUSD, serviciosControl, SERVICIOS_SUG, FRECUENCIAS,
-} from "./comun.js?v=202612141827";
-import { iniciarChat } from "./chat.js?v=202612141827";
-import { alternarFlotante, iniciarFlotante } from "./flotante.js?v=202612141827";
-import { revisarDatos, vistaCalidad, corregiblesFormato, csvCalidad } from "./calidad.js?v=202612141827";
-import { modoMovil, esCelularReal, VISTAS_MOVIL, barraMovil, vistaBuscar, vistaRecibos, vistaLiquidar, htmlRecibos, elegirVersion, mostrarInstalarGestion } from "./movil.js?v=202612141827";
-import { iniciarIntercom, alternarIntercom } from "./intercom.js?v=202612141827";
-import { cargarPerso, perso, persoTema, salirPerso, vistasVisibles, abrirPersonalizar } from "./personalizar.js?v=202612141827";
-import { iniciarCalculadora } from "./calculadora.js?v=202612141827";
-import { redondear, redondearCalculo, controlRedondeo, imagenAumento, imagenDetalle, textoDetalle, textoAumento, enviarImagen, modalImagenHtml, calculadoraHtml, progresion, resultadoHtml } from "./aumentos.js?v=202612141827";
-import { vDocumentos, montarDocumentos, abrirRenovacion as docRenovacion, tabDocumentos } from "./documentos.js?v=202612141827";
-import { leerTextoWord, detectarDatos, claveDireccion } from "./contrato-word.js?v=202612141827";
-import { cargarIndices, calcularAumento, calcularDesdeInicio, indiceAutomatico, FUENTES } from "./indices.js?v=202612141827";
+} from "./comun.js?v=202612141836";
+import { iniciarChat } from "./chat.js?v=202612141836";
+import { alternarFlotante, iniciarFlotante } from "./flotante.js?v=202612141836";
+import { revisarDatos, vistaCalidad, corregiblesFormato, csvCalidad } from "./calidad.js?v=202612141836";
+import { modoMovil, esCelularReal, VISTAS_MOVIL, barraMovil, vistaBuscar, vistaRecibos, vistaLiquidar, htmlRecibos, elegirVersion, mostrarInstalarGestion } from "./movil.js?v=202612141836";
+import { iniciarIntercom, alternarIntercom } from "./intercom.js?v=202612141836";
+import { cargarPerso, perso, persoTema, salirPerso, vistasVisibles, abrirPersonalizar } from "./personalizar.js?v=202612141836";
+import { iniciarCalculadora } from "./calculadora.js?v=202612141836";
+import { redondear, redondearCalculo, controlRedondeo, imagenAumento, imagenDetalle, textoDetalle, textoAumento, enviarImagen, modalImagenHtml, calculadoraHtml, progresion, resultadoHtml } from "./aumentos.js?v=202612141836";
+import { vDocumentos, montarDocumentos, abrirRenovacion as docRenovacion, tabDocumentos } from "./documentos.js?v=202612141836";
+import { leerTextoWord, detectarDatos, claveDireccion } from "./contrato-word.js?v=202612141836";
+import { cargarIndices, calcularAumento, calcularDesdeInicio, indiceAutomatico, FUENTES } from "./indices.js?v=202612141836";
 
 const $ = (s) => document.querySelector(s);
 // usuarios del equipo sin email: "lucia" se guarda como lucia@equipo.inmobiliariammfuentes.com
@@ -174,7 +174,8 @@ const ajDe = (c) => S.aj.get(c.id) || [];
 const seCobra = (c) => contratoActivo(c) && c.administrado !== false;
 const pgDe = (c) => S.pg.get(c.id) || [];
 const ovDe = (c) => S.ov.get(c.id) || {};
-const deudaDe = (c, mon) => deudaCargos(c, (S.cg.get(c.id) || []).filter((g) => monCargo(g, c) === (mon || monC(c))), S.cfg, ovDe(c));
+const deudaTodo = (c, mon) => deudaCargos(c, (S.cg.get(c.id) || []).filter((g) => monCargo(g, c) === (mon || monC(c))), S.cfg, ovDe(c));
+const deudaDe = (c, mon) => deudaTodo(c, mon).filter((x) => !x.soloInfo);   // la planilla usa deudaTodo: incluye lo que el dueño le debe a la inmobiliaria aunque no haya mes a pagar
 const montoHoy = (c) => montoEn(c, ajDe(c), ymHoy());
 const inq = (c) => P(c.inquilino_id).nombre, prop = (c) => P(c.propietario_id).nombre;
 const chipEstado = (c) => { const [k, l] = ESTADOS[estadoContrato(c)]; return `<span class="chip ${k}">${l}</span>`; };
@@ -443,14 +444,14 @@ async function mostrarImagenAumento(c, x) {
 const natural = (n) => { const x = String(n || "").trim(); if (!x.includes(",")) return x; const [a, b] = x.split(","); return `${b.trim()} ${a.trim()}`.trim(); };
 async function mostrarDetalleAPagar() {
   const f = $("#f-planilla"); if (!f) return; const c = S.contratos.get(+f.dataset.cid); const usd = esUSD(c);
-  const grupos = new Map(); let total = 0, bonif = false, vence = "", vencido = false;
+  const grupos = new Map(), infos = []; let total = 0, bonif = false, vence = "", vencido = false;
   const g = (p) => { if (!grupos.has(p)) grupos.set(p, { p, label: periodo(p), filas: [] }); return grupos.get(p); };
   for (const r of f.querySelectorAll("tr[data-cargo]")) {
     if (!r.querySelector(".pl-sel").checked) continue;
     const si = +(r.dataset.inq ?? 1);
     if (si === 0) {   // no lo paga el inquilino: solo se muestra si es algo que el dueño le debe a la inmobiliaria (cambia a quién se transfiere)
       if (+r.dataset.prop === -1) { const m0 = r2(r.querySelector(".pl-monto").value), d0 = (S.cg.get(c.id) || []).find((x) => x.id === +r.dataset.cargo)?.descripcion || "Concepto";
-        if (m0 > 0) g(r.dataset.per).filas.push({ desc: d0.replace(new RegExp("\\s*[-–·]\\s*" + r.dataset.per + "\\s*$"), "").trim(), monto: m0, info: true, para: "inmo" }); }
+        if (m0 > 0) infos.push({ p: r.dataset.per, fila: { desc: d0.replace(/\s*[-–·]\s*\d{4}-\d{2}\s*$/, "").trim(), monto: m0, info: true, para: "inmo" } }); }
       continue;
     }
     const m = r2(r.querySelector(".pl-monto").value), pu = r2(r.querySelector(".pl-pun").value), p = r.dataset.per;
@@ -464,6 +465,7 @@ async function mostrarDetalleAPagar() {
     if (!vence || p >= vence.p) { vence = { p, vto: r.dataset.vto }; vencido = +r.dataset.dias > 0; }
   }
   const ult = vence ? vence.p : ymHoy();
+  for (const x of infos) g(grupos.has(x.p) ? x.p : ult).filas.push(x.fila);   // lo del dueño para la inmobiliaria va con el mes que se paga
   for (const k of leerConceptos(f)) { if (!k.inquilino) { if (k.propietario === -1) g(ult).filas.push({ desc: k.concepto, monto: k.monto, info: true, para: "inmo" }); continue; } g(ult).filas.push({ desc: k.concepto, monto: k.monto, menos: k.inquilino === -1, para: k.propietario === 0 ? "inmo" : k.propietario === 1 && !k.admin ? "prop" : "" }); total += k.inquilino * k.monto; }
   if (!grupos.size) { toast("Tildá al menos un renglón de la planilla", "bad"); return; }
   const pi = P(c.inquilino_id), nom = (pi.nombre || "").includes(",") ? pi.nombre.split(",").reverse().map((x) => x.trim()).join(" ") : pi.nombre;
@@ -941,14 +943,14 @@ function vPlanillaMovil() {
   const c = S.contratos.get(S.pl.cid); if (!c) return `<div class="empty">Contrato no encontrado.</div>`;
   const e = S.pl.eid ? S.envios.find((x) => x.id === S.pl.eid) : null;
   const mon = !e && S.pl.mon ? S.pl.mon : monC(c), otra = mon === "USD" ? "ARS" : "USD", cm = conMon(c, mon);
-  const d = deudaDe(c, mon), hasta = e ? e.periodo : ymHoy(), nOtra = deudaDe(c, otra).reduce((s, x) => s + x.cargos.length, 0);
+  const d = deudaTodo(c, mon), hasta = e ? e.periodo : ymHoy(), nOtra = deudaDe(c, otra).reduce((s, x) => s + x.cargos.length, 0);
   const filas = [];
   for (const x of d) { let puesto = false;
     for (const g of x.cargos) {
       const pu = !puesto && g.tipo === "alquiler" ? x.punitorio : 0; if (g.tipo === "alquiler") puesto = true;
       const si = g.inquilino ?? 1, parcial = +g.saldo < +g.monto - 0.009;
       filas.push(`<tr data-cargo="${g.id}" data-prop="${g.propietario}" data-inq="${si}" data-per="${x.p}" data-vto="${x.vto}" data-dias="${x.vencido && !x.enTolerancia ? x.dias : 0}" data-tipo="${g.tipo}"${x.bonificado ? " data-bonif" : ""}>
-        <td><input type="checkbox" class="pl-sel" aria-label="Cobrar este renglón" ${plSel(g.id, x.p <= hasta) ? "checked" : ""}></td>
+        <td><input type="checkbox" class="pl-sel" aria-label="Cobrar este renglón" ${plSel(g.id, x.p <= hasta || (si === 0 && +g.propietario === -1)) ? "checked" : ""}></td>
         <td><b>${parcial ? "Saldo s/" : ""}${esc(g.descripcion)}</b>${si === -1 ? ' <span class="chip acc">Descuento</span>' : ""}
           <span class="muted">${periodo(x.p)}${x.vencido && g.tipo === "alquiler" && !x.enTolerancia ? ` · <span style="color:var(--bad)">${x.dias} días de atraso</span>` : ""}</span>
           <input type="number" class="pl-monto" value="${g.saldo}" hidden><input type="checkbox" class="pl-adm" ${g.admin ? "checked" : ""} hidden>
@@ -1000,7 +1002,7 @@ function vPlanilla() {
   if (S.plTab === "envios") return cab + vEnviosContrato(c);
   // un recibo es de una sola moneda: si hay conceptos en la otra moneda, se cobran aparte
   const mon = !e && S.pl.mon ? S.pl.mon : monC(c), otra = mon === "USD" ? "ARS" : "USD", cm = conMon(c, mon);
-  const d = deudaDe(c, mon), hasta = e ? e.periodo : ymHoy(), nOtra = deudaDe(c, otra).reduce((s, x) => s + x.cargos.length, 0);
+  const d = deudaTodo(c, mon), hasta = e ? e.periodo : ymHoy(), nOtra = deudaDe(c, otra).reduce((s, x) => s + x.cargos.length, 0);
   const sim = mon === "USD" ? "US$" : "ARS";
   const filas = [];
   for (const x of d) {
@@ -1019,7 +1021,7 @@ function vPlanilla() {
         <td class="pl-mcel">${si === -1 ? "− " : ""}<span class="pl-mtxt">${money(g.saldo, cm)}</span><input type="number" class="pl-monto" step="0.01" min="0" max="${g.saldo}" value="${g.saldo}" hidden aria-label="Importe a cobrar"><button type="button" class="pl-lapiz" data-editcargo="${g.id}" title="Cambiar el importe (este mes o también los siguientes)" aria-label="Cambiar el importe">✎</button></td>
         <td class="pl-pcel"><input type="number" class="pl-pun" step="0.01" min="0" value="${pu}" aria-label="Punitorio" title="${x.punitorioSugerido ? "Sugerido " + money(x.punitorioSugerido, cm) : ""}"><input type="checkbox" class="pl-punchk" ${+pu > 0 ? "checked" : ""} aria-label="Cobrar punitorio de este renglón"></td>
         <td style="text-align:center"><input type="checkbox" class="pl-adm" aria-label="Aplica administración" ${g.admin ? "checked" : ""}></td>
-        <td class="num"><span class="pl-tot"></span> <input type="checkbox" class="pl-sel" aria-label="Cobrar este renglón" ${plSel(g.id, x.p <= hasta) ? "checked" : ""}></td></tr>`);
+        <td class="num"><span class="pl-tot"></span> <input type="checkbox" class="pl-sel" aria-label="Cobrar este renglón" ${plSel(g.id, x.p <= hasta || (si === 0 && +g.propietario === -1)) ? "checked" : ""}></td></tr>`);
     }
   }
   const banner = e ? `<section class="panel"><div class="ph"><div><b>Envío del portal · ${periodo(e.periodo)}</b><div class="muted">Enviado el ${fecha(e.created_at)} · declaró ${money(e.monto_propietario, c)} al propietario y ${money(e.monto_inmobiliaria, c)} a la inmobiliaria</div></div><button class="btn danger" data-rechazar="${e.id}">Rechazar</button></div>
@@ -2132,7 +2134,7 @@ async function leerComprobantes(files) {
       ${hechos === S.lc.length ? `<div class="row"><button class="btn primary" data-a="lc-guardar">Guardar los marcados</button><span class="muted">Solo se completan los datos que el propietario no tiene cargados.</span></div>` : ""}`;
   };
   pintar();
-  const { leerComprobante } = await import("./comprobante-ocr.js?v=202612141827");
+  const { leerComprobante } = await import("./comprobante-ocr.js?v=202612141836");
   const nombresProp = props.map((p) => p.nombre);
   for (const x of S.lc) {
     if (!$("#lc-res")) return;
@@ -2184,7 +2186,7 @@ async function ocrPersona(file) {
   const res = $("#pe-ocr-res"), f = $("#f-persona"); if (!res || !f) return;
   res.innerHTML = `<span class="muted">Leyendo el comprobante…</span>`;
   try {
-    const { leerComprobante } = await import("./comprobante-ocr.js?v=202612141827");
+    const { leerComprobante } = await import("./comprobante-ocr.js?v=202612141836");
     const r = await leerComprobante(file, (p) => { if (res.isConnected) res.innerHTML = `<span class="muted">Leyendo el comprobante… ${p}%</span>`; }, [f.elements.nombre?.value || ""]);
     S.ocrOpc = r.opciones || [];
     const campos = [["cbu", "CBU / CVU", r.cbu], ["alias", "Alias", r.alias], ["titular", "Titular", r.titular], ["banco", "Banco", r.banco]];

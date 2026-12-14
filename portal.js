@@ -4,7 +4,7 @@ import {
   estadoContrato, contratoActivo, montoEn, comisionDe, deuda, deudaCargos, divisionLineas, division, vtoDe,
   toast, abrirModal, cerrarModal, copiar, mensajeError, rutaArchivo, verArchivo, ETIQUETA_ARCHIVO, ARCHIVOS_OK,
   pdfRecibo, pdfLiquidacion, alternarTema, temaActual, serviciosControl, achicarImagen,
-} from "./comun.js?v=202612141827";
+} from "./comun.js?v=202612141836";
 
 const $ = (s) => document.querySelector(s);
 const S = { cfg: null, contratos: [], yo: [], aj: [], pg: [], ov: [], cargos: [], envios: [], archivos: [], liqs: [], avisos: [], rol: null, anteriores: false, esStaff: false };
@@ -72,7 +72,7 @@ async function cargar(uid) {
 const ajDe = (c) => S.aj.filter((a) => a.contrato_id === c.id);
 const pgDe = (c) => S.pg.filter((p) => p.contrato_id === c.id);
 const ovDe = (c) => Object.fromEntries(S.ov.filter((o) => o.contrato_id === c.id).map((o) => [o.periodo, +o.monto]));
-const deudaDe = (c) => deudaCargos(c, S.cargos.filter((g) => g.contrato_id === c.id && (!g.moneda || g.moneda === (c.moneda || "ARS"))), S.cfg, ovDe(c));
+const deudaDe = (c) => deudaCargos(c, S.cargos.filter((g) => g.contrato_id === c.id && (!g.moneda || g.moneda === (c.moneda || "ARS"))), S.cfg, ovDe(c)).filter((x) => !x.soloInfo);
 const lineasDe = (x) => { let puesto = false; return x.cargos.map((g) => { const pu = !puesto && g.tipo === "alquiler" ? x.punitorio : 0; if (g.tipo === "alquiler") puesto = true; return { descripcion: g.descripcion, monto: +g.saldo, parcial: +g.saldo < +g.monto - 0.009, punitorio: pu, admin: g.admin, propietario: g.propietario, inquilino: g.inquilino ?? 1 }; }).filter((l) => l.inquilino !== 0 || l.propietario === -1); };   // lo que el dueño le debe a la inmobiliaria: no suma, pero cambia a quién se transfiere
 const contratoKey = (c) => ({ ...c, monto_base: +c.monto_base });
 

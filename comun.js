@@ -1,6 +1,6 @@
 // Cobranza Fuentes · funciones compartidas entre el sistema de gestión y el portal
 import { createClient } from "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/+esm";
-import { SUPABASE_URL, SUPABASE_ANON_KEY } from "./config.js?v=202612141827";
+import { SUPABASE_URL, SUPABASE_ANON_KEY } from "./config.js?v=202612141836";
 
 // El sistema del equipo y el portal guardan la sesión por separado: entrar al portal con un DNI
 // en la compu de la oficina no cierra la sesión del sistema de gestión.
@@ -98,7 +98,19 @@ export const signoInq = (x) => (x == null || x.inquilino == null ? 1 : +x.inquil
 export function deudaCargos(c, cargos, cfg, ov, hoy = isoHoy()) {
   const por = new Map();
   for (const g of cargos || []) { if (g.anulado || +g.saldo <= 0.005) continue; if (!por.has(g.periodo)) por.set(g.periodo, []); por.get(g.periodo).push(g); }
-  return [...por.keys()].sort().filter((p) => por.get(p).some((g) => signoInq(g) !== 0)).map((p) => {
+  // lo que no paga el inquilino pero el dueño le debe a la inmobiliaria (inquilino 0, propietario −1) no es deuda del inquilino:
+  // si cae en un mes sin nada más que pagar, se muestra junto al próximo mes que sí se paga (o el último), así aparece en la planilla y en el detalle
+  const conInq = (p) => por.get(p).some((g) => signoInq(g) !== 0), ks = [...por.keys()].sort();
+  for (const p of ks) if (!conInq(p)) {
+    const info = por.get(p).filter((g) => +g.propietario === -1); if (!info.length) continue;
+    const dest = ks.find((q) => q > p && conInq(q)) || [...ks].reverse().find((q) => q < p && conInq(q));
+    if (dest) { por.get(dest).push(...info); por.set(p, por.get(p).filter((g) => +g.propietario !== -1)); }
+    else por.get(p).soloInfo = true;   // no hay ningún mes a pagar: queda solo (la planilla lo muestra; el resto lo ignora)
+  }
+  return ks.filter((p) => conInq(p) || por.get(p).soloInfo).map((p) => {
+    const solo = !!por.get(p).soloInfo;
+    if (solo) return { p, monto: 0, saldo: 0, alqSaldo: 0, vto: vtoDe(c, cfg, p), vencido: false, dias: 0, enTolerancia: false, punitorio: 0, punitorioSugerido: 0, bonificado: false, soloInfo: true,
+      cargos: por.get(p).filter((g) => +g.propietario === -1).sort((a, b) => a.id - b.id) };
     const gs = por.get(p).slice().sort((a, b) => (a.tipo === "alquiler" ? 0 : 1) - (b.tipo === "alquiler" ? 0 : 1) || a.id - b.id);
     const saldo = r2(gs.reduce((s, g) => s + signoInq(g) * +g.saldo, 0)), alqSaldo = r2(gs.filter((g) => g.tipo === "alquiler").reduce((s, g) => s + +g.saldo, 0));
     const vto = vtoDe(c, cfg, p), dias = Math.max(0, diasEntre(vto, hoy));
