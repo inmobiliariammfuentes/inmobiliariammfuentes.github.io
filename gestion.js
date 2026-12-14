@@ -4,18 +4,18 @@ import {
   estadoContrato, ESTADOS, contratoActivo, ultimoPeriodo, ajustesValidos, montoEn, comisionDe, deuda, deudaCargos, divisionLineas, division, proximoAjuste,
   toast, abrirModal, cerrarModal, copiar, mensajeError, wa, normCel, fmtCel, rutaArchivo, achicarImagen, verArchivo, ETIQUETA_ARCHIVO, ARCHIVOS_OK,
   pdfRecibo, pdfLiquidacion, pdfAumentos, lineasRecibo, imprimirPdf, alternarTema, botonTema, LOGO_URL, esUSD, serviciosControl, SERVICIOS_SUG, FRECUENCIAS,
-} from "./comun.js?v=202612141728";
-import { iniciarChat } from "./chat.js?v=202612141728";
-import { alternarFlotante, iniciarFlotante } from "./flotante.js?v=202612141728";
-import { revisarDatos, vistaCalidad, corregiblesFormato, csvCalidad } from "./calidad.js?v=202612141728";
-import { modoMovil, esCelularReal, VISTAS_MOVIL, barraMovil, vistaBuscar, vistaRecibos, vistaLiquidar, htmlRecibos, elegirVersion, mostrarInstalarGestion } from "./movil.js?v=202612141728";
-import { iniciarIntercom, alternarIntercom } from "./intercom.js?v=202612141728";
-import { cargarPerso, perso, persoTema, salirPerso, vistasVisibles, abrirPersonalizar } from "./personalizar.js?v=202612141728";
-import { iniciarCalculadora } from "./calculadora.js?v=202612141728";
-import { redondear, redondearCalculo, controlRedondeo, imagenAumento, imagenDetalle, textoDetalle, textoAumento, enviarImagen, modalImagenHtml, calculadoraHtml, progresion, resultadoHtml } from "./aumentos.js?v=202612141728";
-import { vDocumentos, montarDocumentos, abrirRenovacion as docRenovacion, tabDocumentos } from "./documentos.js?v=202612141728";
-import { leerTextoWord, detectarDatos, claveDireccion } from "./contrato-word.js?v=202612141728";
-import { cargarIndices, calcularAumento, calcularDesdeInicio, indiceAutomatico, FUENTES } from "./indices.js?v=202612141728";
+} from "./comun.js?v=202612141753";
+import { iniciarChat } from "./chat.js?v=202612141753";
+import { alternarFlotante, iniciarFlotante } from "./flotante.js?v=202612141753";
+import { revisarDatos, vistaCalidad, corregiblesFormato, csvCalidad } from "./calidad.js?v=202612141753";
+import { modoMovil, esCelularReal, VISTAS_MOVIL, barraMovil, vistaBuscar, vistaRecibos, vistaLiquidar, htmlRecibos, elegirVersion, mostrarInstalarGestion } from "./movil.js?v=202612141753";
+import { iniciarIntercom, alternarIntercom } from "./intercom.js?v=202612141753";
+import { cargarPerso, perso, persoTema, salirPerso, vistasVisibles, abrirPersonalizar } from "./personalizar.js?v=202612141753";
+import { iniciarCalculadora } from "./calculadora.js?v=202612141753";
+import { redondear, redondearCalculo, controlRedondeo, imagenAumento, imagenDetalle, textoDetalle, textoAumento, enviarImagen, modalImagenHtml, calculadoraHtml, progresion, resultadoHtml } from "./aumentos.js?v=202612141753";
+import { vDocumentos, montarDocumentos, abrirRenovacion as docRenovacion, tabDocumentos } from "./documentos.js?v=202612141753";
+import { leerTextoWord, detectarDatos, claveDireccion } from "./contrato-word.js?v=202612141753";
+import { cargarIndices, calcularAumento, calcularDesdeInicio, indiceAutomatico, FUENTES } from "./indices.js?v=202612141753";
 
 const $ = (s) => document.querySelector(s);
 // usuarios del equipo sin email: "lucia" se guarda como lucia@equipo.inmobiliariammfuentes.com
@@ -464,11 +464,14 @@ async function mostrarDetalleAPagar() {
   const pi = P(c.inquilino_id), nom = (pi.nombre || "").includes(",") ? pi.nombre.split(",").reverse().map((x) => x.trim()).join(" ") : pi.nombre;
   const datos = { inquilino: nom, direccion: c.direccion, grupos: [...grupos.values()].sort((a, b) => a.p.localeCompare(b.p)), total: r2(total), usd, vence: vence && !vencido ? vence.vto : "", bonificado: bonif, obs: $("#pl-obs")?.value.trim() || "" };
   // cuánto va al dueño y cuánto a la inmobiliaria (administración + conceptos que son de la inmobiliaria):
-  // siempre en la transferencia dividida, y en los demás contratos cuando hay de las dos partes (ej.: diferencia de depósito + honorarios)
-  const t = c.forma_pago === "propietario" ? null : totalesPlanilla(), pp = P(c.propietario_id);
-  if (t && (c.forma_pago === "dividida" || (t.prop > 0.009 && t.total - t.prop > 0.009))) {
-    { const inmo = r2(t.total - t.prop);
-      datos.reparto = { prop: t.prop, inmo, hon: t.hon, otros: r2(inmo - t.hon), propNombre: pp.nombre ? natural(pp.nombre) : "el propietario", propCuenta: pp.alias || pp.cbu || "", inmoNombre: S.cfg.nombre || "la inmobiliaria", inmoCuenta: S.cfg.alias || S.cfg.cbu || "" }; }
+  // siempre en la transferencia dividida, y en los demás contratos cuando hay de las dos partes (ej.: diferencia de depósito + honorarios).
+  // Si el inquilino le paga todo al dueño, la administración se la descuenta el dueño al liquidar: a la inmobiliaria van solo sus conceptos.
+  const t = totalesPlanilla(), pp = P(c.propietario_id);
+  if (t) {
+    const alDueno = c.forma_pago === "propietario";
+    const inmo = r2(alDueno ? t.total - t.prop - t.hon : t.total - t.prop), prop = r2(t.total - inmo), hon = alDueno ? 0 : t.hon;
+    if (c.forma_pago === "dividida" || (prop > 0.009 && inmo > 0.009))
+      datos.reparto = { prop, inmo, hon, otros: r2(inmo - hon), propNombre: pp.nombre ? natural(pp.nombre) : "el propietario", propCuenta: pp.alias || pp.cbu || "", inmoNombre: S.cfg.nombre || "la inmobiliaria", inmoCuenta: S.cfg.alias || S.cfg.cbu || "" };
   }
   const cv = await imagenDetalle(datos, S.cfg);
   S.aumImg = { cv, tel: pi.telefono, texto: textoDetalle(datos), nombre: "Detalle a pagar " + c.direccion };
@@ -2124,7 +2127,7 @@ async function leerComprobantes(files) {
       ${hechos === S.lc.length ? `<div class="row"><button class="btn primary" data-a="lc-guardar">Guardar los marcados</button><span class="muted">Solo se completan los datos que el propietario no tiene cargados.</span></div>` : ""}`;
   };
   pintar();
-  const { leerComprobante } = await import("./comprobante-ocr.js?v=202612141728");
+  const { leerComprobante } = await import("./comprobante-ocr.js?v=202612141753");
   const nombresProp = props.map((p) => p.nombre);
   for (const x of S.lc) {
     if (!$("#lc-res")) return;
@@ -2176,7 +2179,7 @@ async function ocrPersona(file) {
   const res = $("#pe-ocr-res"), f = $("#f-persona"); if (!res || !f) return;
   res.innerHTML = `<span class="muted">Leyendo el comprobante…</span>`;
   try {
-    const { leerComprobante } = await import("./comprobante-ocr.js?v=202612141728");
+    const { leerComprobante } = await import("./comprobante-ocr.js?v=202612141753");
     const r = await leerComprobante(file, (p) => { if (res.isConnected) res.innerHTML = `<span class="muted">Leyendo el comprobante… ${p}%</span>`; }, [f.elements.nombre?.value || ""]);
     S.ocrOpc = r.opciones || [];
     const campos = [["cbu", "CBU / CVU", r.cbu], ["alias", "Alias", r.alias], ["titular", "Titular", r.titular], ["banco", "Banco", r.banco]];
