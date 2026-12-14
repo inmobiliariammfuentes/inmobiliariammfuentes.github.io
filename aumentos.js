@@ -2,8 +2,8 @@
 // · Redondeo de los aumentos calculados (exacto, para arriba o para abajo, de a $ 5.000 u otro paso)
 // · Imagen del aumento para mandarle al inquilino (copiar / compartir / WhatsApp)
 // · Calculadora libre: alquiler inicial + fecha + cada cuántos meses + índice → progresión completa
-import { LOGO_URL } from "./comun.js?v=202612141820";
-import { calcularAumento, calcularDesdeInicio, FUENTES, masMeses, hoyISO } from "./indices.js?v=202612141820";
+import { LOGO_URL } from "./comun.js?v=202612141827";
+import { calcularAumento, calcularDesdeInicio, FUENTES, masMeses, hoyISO } from "./indices.js?v=202612141827";
 
 const BORDO = "#6e1b2a", BORDO2 = "#8c2a3b";
 const MESES = ["enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto", "septiembre", "octubre", "noviembre", "diciembre"];
@@ -128,10 +128,11 @@ export async function imagenDetalle(d, cfg = {}) {
         g.font = `600 30px ${SANS}`;
         const monto = (f.menos ? "− " : "") + pesos2(f.monto, d.usd), wm = g.measureText(monto).width;
         const ls = lineas(g, f.desc, xm - xd - wm - 40);
-        g.fillStyle = f.menos ? "#1f7a4a" : f.mora ? "#a03a1a" : "#222";
+        g.fillStyle = f.info ? "#8a7c7e" : f.menos ? "#1f7a4a" : f.mora ? "#a03a1a" : "#222";
         ls.forEach((l, i) => g.fillText(l, xd, y + 34 + i * 40));
         g.textAlign = "right"; g.font = `700 30px ${SANS}`; g.fillText(monto, xm, y + 34); g.textAlign = "left";
-        if (f.menos && !/descuento|bonific/i.test(f.desc)) { g.font = `600 20px ${SANS}`; g.fillText("DESCUENTO", xd, y + 34 + ls.length * 40); y += 26; }
+        if (f.info) { g.font = `700 19px ${SANS}`; g.fillStyle = BORDO; lineas(g, "NO SUMA AL TOTAL: DE LO DEL PROPIETARIO, ESTO VA A LA INMOBILIARIA", xm - xd).forEach((l, i) => g.fillText(l, xd, y + 34 + ls.length * 40 + i * 24)); y += 26 + (lineas(g, "NO SUMA AL TOTAL: DE LO DEL PROPIETARIO, ESTO VA A LA INMOBILIARIA", xm - xd).length - 1) * 24; }
+        else if (f.menos && !/descuento|bonific/i.test(f.desc)) { g.font = `600 20px ${SANS}`; g.fillText("DESCUENTO", xd, y + 34 + ls.length * 40); y += 26; }
         else if (d.reparto && f.para) { g.font = `700 19px ${SANS}`; g.fillStyle = f.para === "inmo" ? BORDO : "#2e5d8a"; g.fillText(f.para === "inmo" ? "VA A LA INMOBILIARIA" : "VA AL PROPIETARIO", xd, y + 34 + ls.length * 40); y += 26; }
         y += 34 + ls.length * 40 - 14;
         g.strokeStyle = "#eee3e4"; g.lineWidth = 2; g.beginPath(); g.moveTo(xd, y); g.lineTo(xm, y); g.stroke(); y += 8;
@@ -182,7 +183,7 @@ export function textoDetalle(d) {
   const R = d.reparto, cta = (c) => (c ? ` (${/^\d{22}$/.test(c) ? "CBU" : "alias"} ${c})` : "");
   const rep = R && !(R.prop > 0.009) ? `\nSe paga a la inmobiliaria${cta(R.inmoCuenta)}: ${pesos2(R.inmo, d.usd)}` : R ? `\nSe paga en dos transferencias:\n• Al propietario, ${R.propNombre}${cta(R.propCuenta)}: ${pesos2(R.prop, d.usd)}\n• A la inmobiliaria${cta(R.inmoCuenta)}: ${pesos2(R.inmo, d.usd)}${R.otros > 0 && R.hon > 0.009 ? ` (administración ${pesos2(R.hon, d.usd)} + otros ${pesos2(R.otros, d.usd)})` : R.otros > 0 ? "" : " (administración)"}` : "";
   const meses = d.grupos.map((x) => mesTexto(x.p));
-  const filas = d.grupos.flatMap((gr) => gr.filas.map((f) => `• ${f.desc}${d.grupos.length > 1 ? " (" + mesTexto(gr.p) + ")" : ""}: ${f.menos ? "− " : ""}${pesos2(f.monto, d.usd)}${d.reparto && f.para ? (f.para === "inmo" ? " (a la inmobiliaria)" : " (al propietario)") : ""}`));
+  const filas = d.grupos.flatMap((gr) => gr.filas.map((f) => (f.info ? `• ${f.desc}: ${pesos2(f.monto, d.usd)} (no suma: de lo del propietario, va a la inmobiliaria)` : `• ${f.desc}${d.grupos.length > 1 ? " (" + mesTexto(gr.p) + ")" : ""}: ${f.menos ? "− " : ""}${pesos2(f.monto, d.usd)}${d.reparto && f.para ? (f.para === "inmo" ? " (a la inmobiliaria)" : " (al propietario)") : ""}`)));
   return `Hola${n ? " " + n : ""}, te pasamos el detalle a pagar de ${meses.length > 1 ? meses[0] + " a " + meses[meses.length - 1] : meses[0]} de ${d.direccion}:\n${filas.join("\n")}\nTotal: ${pesos2(d.total, d.usd)}${d.vence ? ` (vence el ${fechaTxt(d.vence)})` : ""}.${rep}`;
 }
 // accion: "copiar" | "compartir" | "descargar"

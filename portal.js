@@ -4,7 +4,7 @@ import {
   estadoContrato, contratoActivo, montoEn, comisionDe, deuda, deudaCargos, divisionLineas, division, vtoDe,
   toast, abrirModal, cerrarModal, copiar, mensajeError, rutaArchivo, verArchivo, ETIQUETA_ARCHIVO, ARCHIVOS_OK,
   pdfRecibo, pdfLiquidacion, alternarTema, temaActual, serviciosControl, achicarImagen,
-} from "./comun.js?v=202612141820";
+} from "./comun.js?v=202612141827";
 
 const $ = (s) => document.querySelector(s);
 const S = { cfg: null, contratos: [], yo: [], aj: [], pg: [], ov: [], cargos: [], envios: [], archivos: [], liqs: [], avisos: [], rol: null, anteriores: false, esStaff: false };
@@ -73,7 +73,7 @@ const ajDe = (c) => S.aj.filter((a) => a.contrato_id === c.id);
 const pgDe = (c) => S.pg.filter((p) => p.contrato_id === c.id);
 const ovDe = (c) => Object.fromEntries(S.ov.filter((o) => o.contrato_id === c.id).map((o) => [o.periodo, +o.monto]));
 const deudaDe = (c) => deudaCargos(c, S.cargos.filter((g) => g.contrato_id === c.id && (!g.moneda || g.moneda === (c.moneda || "ARS"))), S.cfg, ovDe(c));
-const lineasDe = (x) => { let puesto = false; return x.cargos.map((g) => { const pu = !puesto && g.tipo === "alquiler" ? x.punitorio : 0; if (g.tipo === "alquiler") puesto = true; return { descripcion: g.descripcion, monto: +g.saldo, parcial: +g.saldo < +g.monto - 0.009, punitorio: pu, admin: g.admin, propietario: g.propietario, inquilino: g.inquilino ?? 1 }; }).filter((l) => l.inquilino !== 0); };
+const lineasDe = (x) => { let puesto = false; return x.cargos.map((g) => { const pu = !puesto && g.tipo === "alquiler" ? x.punitorio : 0; if (g.tipo === "alquiler") puesto = true; return { descripcion: g.descripcion, monto: +g.saldo, parcial: +g.saldo < +g.monto - 0.009, punitorio: pu, admin: g.admin, propietario: g.propietario, inquilino: g.inquilino ?? 1 }; }).filter((l) => l.inquilino !== 0 || l.propietario === -1); };   // lo que el dueño le debe a la inmobiliaria: no suma, pero cambia a quién se transfiere
 const contratoKey = (c) => ({ ...c, monto_base: +c.monto_base });
 
 /* ---------- render ---------- */
@@ -119,7 +119,9 @@ function tarjetaInquilino(c) {
     const lin = lineasDe(actual), div = divisionLineas(c, S.cfg, lin);
     const limiteSinPunitorio = fecha(ymSumar(actual.p, 0) + "-" + String(Math.min(28, (+c.dia_vto || +S.cfg.dia_vto) + (+S.cfg.dias_gracia || 0))).padStart(2, "0"));
     pagar = `<div class="apagar"><div class="ph"><div><span class="muted">A pagar</span><h3>${periodo(actual.p)}</h3></div>${ev ? `<span class="chip warn">Comprobante en revisión</span>` : actual.vencido && !actual.enTolerancia ? `<span class="chip bad">Vencido</span>` : `<span class="chip">Vence el ${fecha(actual.vto)}</span>`}</div>
-      <table><tbody>${lin.map((l) => `<tr><td>${l.parcial ? "Saldo s/ " : ""}${esc(l.descripcion)}${l.inquilino === -1 ? ' <span class="muted">(se descuenta)</span>' : ""}</td><td class="num">${l.inquilino === -1 ? "− " : ""}${money(l.monto, c)}</td></tr>`).join("")}
+      <table><tbody>${lin.map((l) => l.inquilino === 0
+        ? `<tr class="muted"><td>${esc(l.descripcion)}<div style="font-size:.9em">No suma a tu total: de lo que es del propietario, este importe va a la inmobiliaria</div></td><td class="num">${money(l.monto, c)}</td></tr>`
+        : `<tr><td>${l.parcial ? "Saldo s/ " : ""}${esc(l.descripcion)}${l.inquilino === -1 ? ' <span class="muted">(se descuenta)</span>' : ""}</td><td class="num">${l.inquilino === -1 ? "− " : ""}${money(l.monto, c)}</td></tr>`).join("")}
       ${actual.punitorio ? `<tr><td>Punitorio (${actual.dias} días × ${S.cfg.interes_diario}%)${actual.bonificado ? " · ajustado por la inmobiliaria" : ""}</td><td class="num">${money(actual.punitorio, c)}</td></tr>` : actual.bonificado ? `<tr><td>Punitorio bonificado</td><td class="num">${money(0, c)}</td></tr>` : ""}
       <tr class="tot"><td>Total</td><td class="num">${money(div.total, c)}</td></tr></tbody></table>
       ${!actual.vencido ? `<p class="muted nota">Se paga del 1 al ${c.dia_vto || S.cfg.dia_vto}. Hasta el ${limiteSinPunitorio} no se cobra punitorio.</p>` : actual.enTolerancia ? `<p class="muted nota">Estás dentro de la tolerancia: si pagás hasta el ${limiteSinPunitorio} no se cobra punitorio.</p>` : `<p class="muted nota">El punitorio es el ${S.cfg.interes_diario}% diario desde el día ${(+c.dia_vto || +S.cfg.dia_vto) + 1}. La inmobiliaria puede ajustarlo.</p>`}
@@ -130,9 +132,14 @@ function tarjetaInquilino(c) {
           ${cuentaBancaria("1 · Al propietario", div.propietario, { titular: c.prop_titular, banco: c.prop_banco, cbu: c.prop_cbu, alias: c.prop_alias }, c)}
           ${cuentaBancaria("2 · A la inmobiliaria (honorarios y gastos)", div.inmobiliaria, S.cfg, c)}
           <button class="btn primary grande" data-enviar="${c.id}">Ya transferí: enviar comprobantes</button>` :
-        c.forma_pago === "propietario" ? `<p class="nota">Transferí el total al propietario:</p>
+        c.forma_pago === "propietario" ? (() => { const dv = divEnvio(c, lin); return dv.inmobiliaria > 0.009
+          ? `<p class="nota">Hacé dos transferencias:</p>
+          ${cuentaBancaria("1 · Al propietario", dv.propietario, { titular: c.prop_titular, banco: c.prop_banco, cbu: c.prop_cbu, alias: c.prop_alias }, c)}
+          ${cuentaBancaria("2 · A la inmobiliaria", dv.inmobiliaria, S.cfg, c)}
+          <button class="btn primary grande" data-enviar="${c.id}">Ya transferí: enviar comprobantes</button>`
+          : `<p class="nota">Transferí el total al propietario:</p>
           ${cuentaBancaria("Al propietario", div.total, { titular: c.prop_titular, banco: c.prop_banco, cbu: c.prop_cbu, alias: c.prop_alias }, c)}
-          <button class="btn primary grande" data-enviar="${c.id}">Ya transferí: enviar comprobante</button>` :
+          <button class="btn primary grande" data-enviar="${c.id}">Ya transferí: enviar comprobante</button>`; })() :
         `<p class="nota">Este alquiler se paga en la inmobiliaria.</p>`}
     </div>`;
   }
@@ -173,12 +180,13 @@ function seccionLiquidaciones() {
 
 /* ---------- formularios de envío ---------- */
 // cuánto va a cada uno: si le paga todo al propietario, todo va al propietario
-const divEnvio = (c, lin) => { const d = divisionLineas(c, S.cfg, lin); return c.forma_pago === "propietario" ? { ...d, propietario: d.total, inmobiliaria: 0 } : d; };
+const divEnvio = (c, lin) => { const d = divisionLineas(c, S.cfg, lin); if (c.forma_pago !== "propietario") return d;
+  const inmo = r2(Math.max(0, d.total - d.propietario - d.honorarios)); return { ...d, propietario: r2(d.total - inmo), inmobiliaria: inmo }; };
 function modalEnvioPago(cid) {
   const c = contratoKey(S.contratos.find((x) => x.id === +cid && x.rol === "inquilino")); const d = deudaDe(c);
   const pend = d.filter((x) => !S.envios.some((e) => e.contrato_id === c.id && e.periodo === x.p && e.tipo === "pago" && e.estado === "pendiente"));
   if (!pend.length) { toast("No hay períodos pendientes para informar."); return; }
-  const x = pend[0], div = divEnvio(c, lineasDe(x)), soloProp = c.forma_pago === "propietario";
+  const x = pend[0], div = divEnvio(c, lineasDe(x)), soloProp = c.forma_pago === "propietario" && !(div.inmobiliaria > 0.009);
   abrirModal(`<div class="mh"><div><h2>Enviar comprobantes</h2><div class="muted">${esc(c.direccion)}</div></div><button class="x" data-cerrar aria-label="Cerrar">×</button></div>
   <form class="form" id="f-pago" data-id="${c.id}">
     <label class="full">Período que pagaste<select id="ep-periodo" name="periodo">${pend.map((y) => `<option value="${y.p}">${periodo(y.p)}</option>`).join("")}</select></label>
