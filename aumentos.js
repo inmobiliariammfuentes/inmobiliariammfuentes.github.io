@@ -2,8 +2,8 @@
 // · Redondeo de los aumentos calculados (exacto, para arriba o para abajo, de a $ 5.000 u otro paso)
 // · Imagen del aumento para mandarle al inquilino (copiar / compartir / WhatsApp)
 // · Calculadora libre: alquiler inicial + fecha + cada cuántos meses + índice → progresión completa
-import { LOGO_URL } from "./comun.js?v=202612141025";
-import { calcularAumento, calcularDesdeInicio, FUENTES, masMeses, hoyISO } from "./indices.js?v=202612141025";
+import { LOGO_URL } from "./comun.js?v=202612141728";
+import { calcularAumento, calcularDesdeInicio, FUENTES, masMeses, hoyISO } from "./indices.js?v=202612141728";
 
 const BORDO = "#6e1b2a", BORDO2 = "#8c2a3b";
 const MESES = ["enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto", "septiembre", "octubre", "noviembre", "diciembre"];
@@ -132,6 +132,7 @@ export async function imagenDetalle(d, cfg = {}) {
         ls.forEach((l, i) => g.fillText(l, xd, y + 34 + i * 40));
         g.textAlign = "right"; g.font = `700 30px ${SANS}`; g.fillText(monto, xm, y + 34); g.textAlign = "left";
         if (f.menos && !/descuento|bonific/i.test(f.desc)) { g.font = `600 20px ${SANS}`; g.fillText("DESCUENTO", xd, y + 34 + ls.length * 40); y += 26; }
+        else if (d.reparto && f.para) { g.font = `700 19px ${SANS}`; g.fillStyle = f.para === "inmo" ? BORDO : "#2e5d8a"; g.fillText(f.para === "inmo" ? "VA A LA INMOBILIARIA" : "VA AL PROPIETARIO", xd, y + 34 + ls.length * 40); y += 26; }
         y += 34 + ls.length * 40 - 14;
         g.strokeStyle = "#eee3e4"; g.lineWidth = 2; g.beginPath(); g.moveTo(xd, y); g.lineTo(xm, y); g.stroke(); y += 8;
       }
@@ -159,8 +160,8 @@ export async function imagenDetalle(d, cfg = {}) {
         if (cuenta) g.fillText(lineas(g, (/^\d{22}$/.test(cuenta) ? "CBU " : "Alias ") + cuenta, cw - 56)[0], x + 28, y + 204);
         if (detalle) lineas(g, detalle, cw - 56).slice(0, 2).forEach((l, i) => g.fillText(l, x + 28, y + (cuenta ? 234 : 204) + i * 28));
       };
-      caja(x0, "AL PROPIETARIO", R.propNombre, R.prop, R.propCuenta, "Alquiler y lo que es del dueño");
-      caja(x0 + cw + 24, "A LA INMOBILIARIA", R.inmoNombre, R.inmo, R.inmoCuenta, R.otros > 0 ? `Administración ${pesos2(R.hon, d.usd)} + otros conceptos ${pesos2(R.otros, d.usd)}` : "Honorarios de administración");
+      caja(x0, "AL PROPIETARIO", R.propNombre, R.prop, R.propCuenta, "Lo que es del dueño");
+      caja(x0 + cw + 24, "A LA INMOBILIARIA", R.inmoNombre, R.inmo, R.inmoCuenta, R.otros > 0 && R.hon > 0.009 ? `Administración ${pesos2(R.hon, d.usd)} + otros conceptos ${pesos2(R.otros, d.usd)}` : R.otros > 0 ? "Conceptos de la inmobiliaria" : "Honorarios de administración");
       y += 320;
     }
     const nota = (t, col) => { g.fillStyle = col; g.font = `500 24px ${SANS}`; for (const l of lineas(g, t, W - 144)) { g.fillText(l, 72, y); y += 34; } y += 8; };
@@ -179,9 +180,9 @@ export async function imagenDetalle(d, cfg = {}) {
 export function textoDetalle(d) {
   const n = (d.inquilino || "").split(" ")[0];
   const R = d.reparto, cta = (c) => (c ? ` (${/^\d{22}$/.test(c) ? "CBU" : "alias"} ${c})` : "");
-  const rep = R ? `\nSe paga en dos transferencias:\n• Al propietario, ${R.propNombre}${cta(R.propCuenta)}: ${pesos2(R.prop, d.usd)}\n• A la inmobiliaria${cta(R.inmoCuenta)}: ${pesos2(R.inmo, d.usd)}${R.otros > 0 ? ` (administración ${pesos2(R.hon, d.usd)} + otros ${pesos2(R.otros, d.usd)})` : " (administración)"}` : "";
+  const rep = R ? `\nSe paga en dos transferencias:\n• Al propietario, ${R.propNombre}${cta(R.propCuenta)}: ${pesos2(R.prop, d.usd)}\n• A la inmobiliaria${cta(R.inmoCuenta)}: ${pesos2(R.inmo, d.usd)}${R.otros > 0 && R.hon > 0.009 ? ` (administración ${pesos2(R.hon, d.usd)} + otros ${pesos2(R.otros, d.usd)})` : R.otros > 0 ? "" : " (administración)"}` : "";
   const meses = d.grupos.map((x) => mesTexto(x.p));
-  const filas = d.grupos.flatMap((gr) => gr.filas.map((f) => `• ${f.desc}${d.grupos.length > 1 ? " (" + mesTexto(gr.p) + ")" : ""}: ${f.menos ? "− " : ""}${pesos2(f.monto, d.usd)}`));
+  const filas = d.grupos.flatMap((gr) => gr.filas.map((f) => `• ${f.desc}${d.grupos.length > 1 ? " (" + mesTexto(gr.p) + ")" : ""}: ${f.menos ? "− " : ""}${pesos2(f.monto, d.usd)}${d.reparto && f.para ? (f.para === "inmo" ? " (a la inmobiliaria)" : " (al propietario)") : ""}`));
   return `Hola${n ? " " + n : ""}, te pasamos el detalle a pagar de ${meses.length > 1 ? meses[0] + " a " + meses[meses.length - 1] : meses[0]} de ${d.direccion}:\n${filas.join("\n")}\nTotal: ${pesos2(d.total, d.usd)}${d.vence ? ` (vence el ${fechaTxt(d.vence)})` : ""}.${rep}`;
 }
 // accion: "copiar" | "compartir" | "descargar"
