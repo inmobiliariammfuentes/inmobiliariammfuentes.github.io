@@ -4,18 +4,18 @@ import {
   estadoContrato, ESTADOS, contratoActivo, ultimoPeriodo, ajustesValidos, montoEn, comisionDe, deuda, deudaCargos, divisionLineas, division, proximoAjuste,
   toast, abrirModal, cerrarModal, copiar, mensajeError, wa, normCel, fmtCel, rutaArchivo, achicarImagen, verArchivo, ETIQUETA_ARCHIVO, ARCHIVOS_OK,
   pdfRecibo, pdfLiquidacion, pdfAumentos, lineasRecibo, imprimirPdf, alternarTema, botonTema, LOGO_URL, esUSD, serviciosControl, SERVICIOS_SUG, FRECUENCIAS,
-} from "./comun.js?v=202612041628";
-import { iniciarChat } from "./chat.js?v=202612041628";
-import { alternarFlotante, iniciarFlotante } from "./flotante.js?v=202612041628";
-import { revisarDatos, vistaCalidad, corregiblesFormato, csvCalidad } from "./calidad.js?v=202612041628";
-import { modoMovil, esCelularReal, VISTAS_MOVIL, barraMovil, vistaBuscar, vistaRecibos, vistaLiquidar, htmlRecibos, elegirVersion, mostrarInstalarGestion } from "./movil.js?v=202612041628";
-import { iniciarIntercom, alternarIntercom } from "./intercom.js?v=202612041628";
-import { cargarPerso, perso, persoTema, salirPerso, vistasVisibles, abrirPersonalizar } from "./personalizar.js?v=202612041628";
-import { iniciarCalculadora } from "./calculadora.js?v=202612041628";
-import { redondear, redondearCalculo, controlRedondeo, imagenAumento, imagenDetalle, textoDetalle, textoAumento, enviarImagen, modalImagenHtml, calculadoraHtml, progresion, resultadoHtml } from "./aumentos.js?v=202612041628";
-import { vDocumentos, montarDocumentos, abrirRenovacion as docRenovacion, tabDocumentos } from "./documentos.js?v=202612041628";
-import { leerTextoWord, detectarDatos, claveDireccion } from "./contrato-word.js?v=202612041628";
-import { cargarIndices, calcularAumento, calcularDesdeInicio, indiceAutomatico, FUENTES } from "./indices.js?v=202612041628";
+} from "./comun.js?v=202612141025";
+import { iniciarChat } from "./chat.js?v=202612141025";
+import { alternarFlotante, iniciarFlotante } from "./flotante.js?v=202612141025";
+import { revisarDatos, vistaCalidad, corregiblesFormato, csvCalidad } from "./calidad.js?v=202612141025";
+import { modoMovil, esCelularReal, VISTAS_MOVIL, barraMovil, vistaBuscar, vistaRecibos, vistaLiquidar, htmlRecibos, elegirVersion, mostrarInstalarGestion } from "./movil.js?v=202612141025";
+import { iniciarIntercom, alternarIntercom } from "./intercom.js?v=202612141025";
+import { cargarPerso, perso, persoTema, salirPerso, vistasVisibles, abrirPersonalizar } from "./personalizar.js?v=202612141025";
+import { iniciarCalculadora } from "./calculadora.js?v=202612141025";
+import { redondear, redondearCalculo, controlRedondeo, imagenAumento, imagenDetalle, textoDetalle, textoAumento, enviarImagen, modalImagenHtml, calculadoraHtml, progresion, resultadoHtml } from "./aumentos.js?v=202612141025";
+import { vDocumentos, montarDocumentos, abrirRenovacion as docRenovacion, tabDocumentos } from "./documentos.js?v=202612141025";
+import { leerTextoWord, detectarDatos, claveDireccion } from "./contrato-word.js?v=202612141025";
+import { cargarIndices, calcularAumento, calcularDesdeInicio, indiceAutomatico, FUENTES } from "./indices.js?v=202612141025";
 
 const $ = (s) => document.querySelector(s);
 // usuarios del equipo sin email: "lucia" se guarda como lucia@equipo.inmobiliariammfuentes.com
@@ -1910,6 +1910,22 @@ function modalRecibosInquilino(pid) {
     </tbody></table></div><p class="muted" style="margin:0;font-size:13px">Al eliminar un recibo, lo que pagó vuelve a figurar como deuda. Cuando lo vuelvas a generar desde la planilla de cobro, sale con el mismo número. Si ya se liquidó al propietario, primero hay que eliminar esa liquidación.</p>`
     : `<div class="empty">Este inquilino todavía no tiene recibos en el sistema nuevo.</div>`}`, true);
 }
+// ver una liquidación en pantalla (como el recibo): detalle, total y botones para imprimir, PDF o mandar el link
+function modalVerLiq(id) {
+  const l = S.liqs.find((x) => x.id === +id); if (!l) return;
+  const per = P(l.propietario_id), its = Array.isArray(l.items) ? l.items : [];
+  const fila = (i) => i.tipo === "adelanto" || i.tipo === "particular"
+    ? `<tr><td>${esc(i.descripcion || (i.tipo === "adelanto" ? "Adelanto" : "Concepto"))}</td><td class="num">${money(i.neto, l)}</td></tr>`
+    : `<tr><td><b>${esc(i.direccion || "")}</b><div class="muted">${esc(i.descripcion || "Alquiler " + periodo(i.periodo))}${i.inquilino ? " · " + esc(i.inquilino) : ""}${i.recibo ? " · Rec. " + pad5(i.recibo) : ""}</div>
+        <div class="muted">Cobrado ${money(i.cobrado ?? (i.monto || 0) + (i.punitorio || 0), l)}${+i.comision ? ` · Administración ${+i.comision < 0 ? "+" : "−"} ${money(Math.abs(i.comision), l)}` : ""}</div></td><td class="num">${money(i.neto, l)}</td></tr>`;
+  abrirModal(`<div class="mh"><div><h2>Liquidación N° ${pad5(l.nro)}</h2><div class="muted">${esc(per.nombre)} · ${fecha(l.fecha)}${l.medio ? " · " + esc(l.medio) : ""}</div></div><button class="x" data-cerrar aria-label="Cerrar">×</button></div>
+    ${l.anulada ? `<div class="banner" style="background:var(--bad-soft);color:var(--bad)">Esta liquidación fue eliminada.</div>` : ""}
+    <div class="tw"><table><tbody>${its.map(fila).join("") || `<tr><td colspan="2" class="muted">Sin detalle.</td></tr>`}
+      ${+l.comision ? `<tr><td>Total administración</td><td class="num">${money(l.comision, l)}</td></tr>` : ""}
+      ${+l.deducciones ? `<tr><td>Deducciones</td><td class="num">− ${money(l.deducciones, l)}</td></tr>` : ""}
+      <tr><td><b>${l.modalidad === "directa" ? "Transferido por el inquilino" : "Neto liquidado"}</b></td><td class="num"><b>${money(l.neto, l)}</b></td></tr></tbody></table></div>
+    <div class="row"><button class="btn primary" data-liqimp="${l.id}">🖨 Imprimir</button>${l.token && !l.anulada ? botonesLinkLiq(l) : ""}<button class="btn" data-liqpdf="${l.id}">Descargar PDF</button><button class="btn" data-liqsprop="${l.propietario_id}">← Liquidaciones anteriores</button></div>`, true);
+}
 function modalLiqsPropietario(pid) {
   const per = P(pid), ls = S.liqs.filter((l) => l.propietario_id === pid).sort((a, b) => b.nro - a.nro);
   const total = ls.filter((l) => !l.anulada).length;
@@ -1917,7 +1933,7 @@ function modalLiqsPropietario(pid) {
     ${ls.length ? `<div class="tw hist-tw"><table><thead><tr><th>N°</th><th>Fecha</th><th>Tipo</th><th class="num">Cobrado</th><th class="num">Honorarios</th><th class="num">Neto</th><th></th></tr></thead><tbody>
       ${ls.map((l) => `<tr class="${l.anulada ? "anulada" : ""}"><td class="mono">${pad5(l.nro)}</td><td class="num">${fecha(l.fecha)}</td><td>${l.modalidad === "directa" ? "Transferencia directa" : l.medio === "Liquidado en SPOT" ? "SPOT" : "Oficina"}</td>
         <td class="num">${money(l.bruto, l)}</td><td class="num">${money(l.comision, l)}</td><td class="num"><b>${money(l.neto, l)}</b></td>
-        <td class="num acciones">${l.anulada ? `<span class="chip bad">Eliminada</span>` : `${l.token ? `<button class="btn small" data-liqlink="${l.id}">Link</button>` : ""}<button class="btn small" data-liqimp="${l.id}">Imprimir</button><button class="btn small" data-liqpdf="${l.id}">PDF</button>${l.modalidad === "directa" ? `<span class="muted" title="Para eliminarla, eliminá el recibo del inquilino">Se elimina con el recibo</span>` : `<button class="btn small" data-liqcomp="${l.id}" title="Adjuntar o ver el comprobante de la transferencia">Comprobante</button><button class="btn small danger" data-borrarliq="${l.id}" data-pid="${pid}" title="Anula la liquidación: los cobros vuelven a quedar pendientes de liquidar">Eliminar</button>`}`}</td></tr>`).join("")}
+        <td class="num acciones">${l.anulada ? `<span class="chip bad">Eliminada</span>` : `<button class="btn small" data-verliq="${l.id}">Ver</button>${l.token ? `<button class="btn small" data-liqlink="${l.id}">Link</button>` : ""}<button class="btn small" data-liqimp="${l.id}">Imprimir</button><button class="btn small" data-liqpdf="${l.id}">PDF</button>${l.modalidad === "directa" ? `<span class="muted" title="Para eliminarla, eliminá el recibo del inquilino">Se elimina con el recibo</span>` : `<button class="btn small" data-liqcomp="${l.id}" title="Adjuntar o ver el comprobante de la transferencia">Comprobante</button><button class="btn small danger" data-borrarliq="${l.id}" data-pid="${pid}" title="Anula la liquidación: los cobros vuelven a quedar pendientes de liquidar">Eliminar</button>`}`}</td></tr>`).join("")}
     </tbody></table></div><p class="muted" style="margin:0;font-size:13px">Al eliminar una liquidación, los cobros que incluía vuelven a quedar pendientes de liquidar y el número queda registrado como eliminado.</p>`
     : `<div class="empty">Este propietario todavía no tiene liquidaciones en el sistema nuevo.</div>`}`, true);
 }
@@ -2105,7 +2121,7 @@ async function leerComprobantes(files) {
       ${hechos === S.lc.length ? `<div class="row"><button class="btn primary" data-a="lc-guardar">Guardar los marcados</button><span class="muted">Solo se completan los datos que el propietario no tiene cargados.</span></div>` : ""}`;
   };
   pintar();
-  const { leerComprobante } = await import("./comprobante-ocr.js?v=202612041628");
+  const { leerComprobante } = await import("./comprobante-ocr.js?v=202612141025");
   const nombresProp = props.map((p) => p.nombre);
   for (const x of S.lc) {
     if (!$("#lc-res")) return;
@@ -2157,7 +2173,7 @@ async function ocrPersona(file) {
   const res = $("#pe-ocr-res"), f = $("#f-persona"); if (!res || !f) return;
   res.innerHTML = `<span class="muted">Leyendo el comprobante…</span>`;
   try {
-    const { leerComprobante } = await import("./comprobante-ocr.js?v=202612041628");
+    const { leerComprobante } = await import("./comprobante-ocr.js?v=202612141025");
     const r = await leerComprobante(file, (p) => { if (res.isConnected) res.innerHTML = `<span class="muted">Leyendo el comprobante… ${p}%</span>`; }, [f.elements.nombre?.value || ""]);
     S.ocrOpc = r.opciones || [];
     const campos = [["cbu", "CBU / CVU", r.cbu], ["alias", "Alias", r.alias], ["titular", "Titular", r.titular], ["banco", "Banco", r.banco]];
@@ -2325,6 +2341,7 @@ document.addEventListener("click", async (ev) => {
     if (d.copiarlink) { copiar(d.copiarlink); return; }
     if (d.copiarliq) { const l = S.liqs.find((x) => x.id === +d.copiarliq) || S.ultLiq; if (l) copiar(msgLiq(l)); return; }
     if (d.abrirlink) { window.open(d.abrirlink, "_blank", "noopener"); return; }
+    if (d.verliq) { modalVerLiq(d.verliq); return; }
     if (d.liqlink) { const l = S.liqs.find((x) => x.id === +d.liqlink); abrirModal(`<div class="mh"><div><h2>Liquidación N° ${l.nro}</h2><div class="muted">${esc(P(l.propietario_id).nombre)} · ${money(l.neto, l)}</div></div><button class="x" data-cerrar aria-label="Cerrar">×</button></div>
       <p>Mandale al propietario este link: ve y descarga la liquidación cuando quiera, sin cuenta.</p><div class="row">${botonesLinkLiq(l)}<button class="btn" data-abrirlink="${esc(linkComprobante(l.token))}">Ver cómo lo ve</button></div>`); return; }
     if (d.anularpago) { if (!confirmar("¿Anular el cobro?")) return; if (await rpc("anular_pago", { p_pago: +d.anularpago }, "Cobro anulado")) { cerrarModal(); await recargar(); } return; }

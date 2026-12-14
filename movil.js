@@ -1,7 +1,7 @@
 // Cobranza Fuentes · Versión para el celular del sistema del equipo
 // En el teléfono el sistema se abre en una versión básica: buscar un contrato, ver y mandar recibos,
 // cobrar (generar el recibo) y liquidar. Se puede instalar como app y siempre se puede pasar a la versión completa.
-import { esc, toast, LOGO_URL } from "./comun.js?v=202612041628";
+import { esc, toast, LOGO_URL } from "./comun.js?v=202612141025";
 
 const UA = navigator.userAgent;
 export const esCelularReal = () => /Android|iPhone|iPod|Mobile/i.test(UA) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1 && innerWidth < 900);
@@ -62,7 +62,7 @@ export function vistaLiquidar(ctx) {
     <div class="m-lista">${pend.map((g) => `<button class="m-item" data-liqprop="${g.pid}" data-liqmon="${g.moneda}"><span class="m-item-t"><b>${esc(P(g.pid).nombre)}</b><b>${money(g.neto, g.moneda)}</b></span><span class="muted">${g.items.length} cobro${g.items.length === 1 ? "" : "s"} sin liquidar · tocá para liquidar</span></button>`).join("") || `<p class="m-vacio">No hay cobros pendientes de liquidar.</p>`}</div>
     <h2 class="m-sub">Últimas liquidaciones</h2>
     <div class="m-lista">${ult.map((l) => `<div class="m-item m-item-liq"><span class="m-item-t"><b>N° ${pad5(l.nro)} · ${esc(P(l.propietario_id).nombre)}</b><b>${money(l.neto, l)}</b></span><span class="muted">${fecha(l.fecha)}</span>
-      <span class="m-acc3"><button class="btn small" data-liqimp="${l.id}">Imprimir</button>${l.token ? `<button class="btn small" data-liqlink="${l.id}">Mandar link</button>` : ""}<button class="btn small" data-liqpdf="${l.id}">PDF</button></span></div>`).join("") || `<p class="m-vacio">Todavía no hay liquidaciones.</p>`}</div></div>`;
+      <span class="m-acc3"><button class="btn small" data-verliq="${l.id}">Ver</button><button class="btn small" data-liqimp="${l.id}">Imprimir</button>${l.token ? `<button class="btn small" data-liqlink="${l.id}">Mandar link</button>` : ""}<button class="btn small" data-liqpdf="${l.id}">PDF</button></span></div>`).join("") || `<p class="m-vacio">Todavía no hay liquidaciones.</p>`}</div></div>`;
 }
 
 /** Lista de recibos de un contrato (para ver, mandar por WhatsApp o descargar). */
