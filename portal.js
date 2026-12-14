@@ -4,7 +4,7 @@ import {
   estadoContrato, contratoActivo, montoEn, comisionDe, deuda, deudaCargos, divisionLineas, division, vtoDe,
   toast, abrirModal, cerrarModal, copiar, mensajeError, rutaArchivo, verArchivo, ETIQUETA_ARCHIVO, ARCHIVOS_OK,
   pdfRecibo, pdfLiquidacion, alternarTema, temaActual, serviciosControl, achicarImagen,
-} from "./comun.js?v=202612141836";
+} from "./comun.js?v=202612141842";
 
 const $ = (s) => document.querySelector(s);
 const S = { cfg: null, contratos: [], yo: [], aj: [], pg: [], ov: [], cargos: [], envios: [], archivos: [], liqs: [], avisos: [], rol: null, anteriores: false, esStaff: false };
@@ -119,7 +119,7 @@ function tarjetaInquilino(c) {
     const lin = lineasDe(actual), div = divisionLineas(c, S.cfg, lin);
     const limiteSinPunitorio = fecha(ymSumar(actual.p, 0) + "-" + String(Math.min(28, (+c.dia_vto || +S.cfg.dia_vto) + (+S.cfg.dias_gracia || 0))).padStart(2, "0"));
     pagar = `<div class="apagar"><div class="ph"><div><span class="muted">A pagar</span><h3>${periodo(actual.p)}</h3></div>${ev ? `<span class="chip warn">Comprobante en revisión</span>` : actual.vencido && !actual.enTolerancia ? `<span class="chip bad">Vencido</span>` : `<span class="chip">Vence el ${fecha(actual.vto)}</span>`}</div>
-      <table><tbody>${lin.map((l) => l.inquilino === 0
+      <table><tbody>${lin.filter((l) => l.inquilino !== 0).map((l) => l.inquilino === 0
         ? `<tr class="muted"><td>${esc(l.descripcion)}<div style="font-size:.9em">No suma a tu total: de lo que es del propietario, este importe va a la inmobiliaria</div></td><td class="num">${money(l.monto, c)}</td></tr>`
         : `<tr><td>${l.parcial ? "Saldo s/ " : ""}${esc(l.descripcion)}${l.inquilino === -1 ? ' <span class="muted">(se descuenta)</span>' : ""}</td><td class="num">${l.inquilino === -1 ? "− " : ""}${money(l.monto, c)}</td></tr>`).join("")}
       ${actual.punitorio ? `<tr><td>Punitorio (${actual.dias} días × ${S.cfg.interes_diario}%)${actual.bonificado ? " · ajustado por la inmobiliaria" : ""}</td><td class="num">${money(actual.punitorio, c)}</td></tr>` : actual.bonificado ? `<tr><td>Punitorio bonificado</td><td class="num">${money(0, c)}</td></tr>` : ""}

@@ -4,18 +4,18 @@ import {
   estadoContrato, ESTADOS, contratoActivo, ultimoPeriodo, ajustesValidos, montoEn, comisionDe, deuda, deudaCargos, divisionLineas, division, proximoAjuste,
   toast, abrirModal, cerrarModal, copiar, mensajeError, wa, normCel, fmtCel, rutaArchivo, achicarImagen, verArchivo, ETIQUETA_ARCHIVO, ARCHIVOS_OK,
   pdfRecibo, pdfLiquidacion, pdfAumentos, lineasRecibo, imprimirPdf, alternarTema, botonTema, LOGO_URL, esUSD, serviciosControl, SERVICIOS_SUG, FRECUENCIAS,
-} from "./comun.js?v=202612141836";
-import { iniciarChat } from "./chat.js?v=202612141836";
-import { alternarFlotante, iniciarFlotante } from "./flotante.js?v=202612141836";
-import { revisarDatos, vistaCalidad, corregiblesFormato, csvCalidad } from "./calidad.js?v=202612141836";
-import { modoMovil, esCelularReal, VISTAS_MOVIL, barraMovil, vistaBuscar, vistaRecibos, vistaLiquidar, htmlRecibos, elegirVersion, mostrarInstalarGestion } from "./movil.js?v=202612141836";
-import { iniciarIntercom, alternarIntercom } from "./intercom.js?v=202612141836";
-import { cargarPerso, perso, persoTema, salirPerso, vistasVisibles, abrirPersonalizar } from "./personalizar.js?v=202612141836";
-import { iniciarCalculadora } from "./calculadora.js?v=202612141836";
-import { redondear, redondearCalculo, controlRedondeo, imagenAumento, imagenDetalle, textoDetalle, textoAumento, enviarImagen, modalImagenHtml, calculadoraHtml, progresion, resultadoHtml } from "./aumentos.js?v=202612141836";
-import { vDocumentos, montarDocumentos, abrirRenovacion as docRenovacion, tabDocumentos } from "./documentos.js?v=202612141836";
-import { leerTextoWord, detectarDatos, claveDireccion } from "./contrato-word.js?v=202612141836";
-import { cargarIndices, calcularAumento, calcularDesdeInicio, indiceAutomatico, FUENTES } from "./indices.js?v=202612141836";
+} from "./comun.js?v=202612141842";
+import { iniciarChat } from "./chat.js?v=202612141842";
+import { alternarFlotante, iniciarFlotante } from "./flotante.js?v=202612141842";
+import { revisarDatos, vistaCalidad, corregiblesFormato, csvCalidad } from "./calidad.js?v=202612141842";
+import { modoMovil, esCelularReal, VISTAS_MOVIL, barraMovil, vistaBuscar, vistaRecibos, vistaLiquidar, htmlRecibos, elegirVersion, mostrarInstalarGestion } from "./movil.js?v=202612141842";
+import { iniciarIntercom, alternarIntercom } from "./intercom.js?v=202612141842";
+import { cargarPerso, perso, persoTema, salirPerso, vistasVisibles, abrirPersonalizar } from "./personalizar.js?v=202612141842";
+import { iniciarCalculadora } from "./calculadora.js?v=202612141842";
+import { redondear, redondearCalculo, controlRedondeo, imagenAumento, imagenDetalle, textoDetalle, textoAumento, enviarImagen, modalImagenHtml, calculadoraHtml, progresion, resultadoHtml } from "./aumentos.js?v=202612141842";
+import { vDocumentos, montarDocumentos, abrirRenovacion as docRenovacion, tabDocumentos } from "./documentos.js?v=202612141842";
+import { leerTextoWord, detectarDatos, claveDireccion } from "./contrato-word.js?v=202612141842";
+import { cargarIndices, calcularAumento, calcularDesdeInicio, indiceAutomatico, FUENTES } from "./indices.js?v=202612141842";
 
 const $ = (s) => document.querySelector(s);
 // usuarios del equipo sin email: "lucia" se guarda como lucia@equipo.inmobiliariammfuentes.com
@@ -465,8 +465,8 @@ async function mostrarDetalleAPagar() {
     if (!vence || p >= vence.p) { vence = { p, vto: r.dataset.vto }; vencido = +r.dataset.dias > 0; }
   }
   const ult = vence ? vence.p : ymHoy();
-  for (const x of infos) g(grupos.has(x.p) ? x.p : ult).filas.push(x.fila);   // lo del dueño para la inmobiliaria va con el mes que se paga
-  for (const k of leerConceptos(f)) { if (!k.inquilino) { if (k.propietario === -1) g(ult).filas.push({ desc: k.concepto, monto: k.monto, info: true, para: "inmo" }); continue; } g(ult).filas.push({ desc: k.concepto, monto: k.monto, menos: k.inquilino === -1, para: k.propietario === 0 ? "inmo" : k.propietario === 1 && !k.admin ? "prop" : "" }); total += k.inquilino * k.monto; }
+  // lo que el dueño le debe a la inmobiliaria no se detalla al inquilino (confunde): solo cambia el reparto de las transferencias
+  for (const k of leerConceptos(f)) { if (!k.inquilino) continue; g(ult).filas.push({ desc: k.concepto, monto: k.monto, menos: k.inquilino === -1, para: k.propietario === 0 ? "inmo" : k.propietario === 1 && !k.admin ? "prop" : "" }); total += k.inquilino * k.monto; }
   if (!grupos.size) { toast("Tildá al menos un renglón de la planilla", "bad"); return; }
   const pi = P(c.inquilino_id), nom = (pi.nombre || "").includes(",") ? pi.nombre.split(",").reverse().map((x) => x.trim()).join(" ") : pi.nombre;
   const datos = { inquilino: nom, direccion: c.direccion, grupos: [...grupos.values()].sort((a, b) => a.p.localeCompare(b.p)), total: r2(total), usd, vence: vence && !vencido ? vence.vto : "", bonificado: bonif, obs: $("#pl-obs")?.value.trim() || "" };
@@ -2134,7 +2134,7 @@ async function leerComprobantes(files) {
       ${hechos === S.lc.length ? `<div class="row"><button class="btn primary" data-a="lc-guardar">Guardar los marcados</button><span class="muted">Solo se completan los datos que el propietario no tiene cargados.</span></div>` : ""}`;
   };
   pintar();
-  const { leerComprobante } = await import("./comprobante-ocr.js?v=202612141836");
+  const { leerComprobante } = await import("./comprobante-ocr.js?v=202612141842");
   const nombresProp = props.map((p) => p.nombre);
   for (const x of S.lc) {
     if (!$("#lc-res")) return;
@@ -2186,7 +2186,7 @@ async function ocrPersona(file) {
   const res = $("#pe-ocr-res"), f = $("#f-persona"); if (!res || !f) return;
   res.innerHTML = `<span class="muted">Leyendo el comprobante…</span>`;
   try {
-    const { leerComprobante } = await import("./comprobante-ocr.js?v=202612141836");
+    const { leerComprobante } = await import("./comprobante-ocr.js?v=202612141842");
     const r = await leerComprobante(file, (p) => { if (res.isConnected) res.innerHTML = `<span class="muted">Leyendo el comprobante… ${p}%</span>`; }, [f.elements.nombre?.value || ""]);
     S.ocrOpc = r.opciones || [];
     const campos = [["cbu", "CBU / CVU", r.cbu], ["alias", "Alias", r.alias], ["titular", "Titular", r.titular], ["banco", "Banco", r.banco]];
