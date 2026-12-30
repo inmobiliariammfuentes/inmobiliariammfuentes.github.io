@@ -1,6 +1,6 @@
 // Cobranza Fuentes · Página pública "Ficha del garante": el garante completa sus datos y adjunta las fotos del DNI.
 // garante.html (link general) o garante.html?c=<token> (link de un contrato: queda asignado solo).
-import { sb, esc, LOGO_URL } from "./comun.js?v=202612301023";
+import { sb, esc, LOGO_URL } from "./comun.js?v=202612301045";
 
 const $ = (s) => document.querySelector(s);
 const token = (new URLSearchParams(location.search).get("c") || "").trim().toLowerCase();

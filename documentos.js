@@ -2,8 +2,8 @@
 // · Renovación: arma una imagen con las condiciones y los importes para mandarle al inquilino por WhatsApp.
 // · Reserva: arma el "Recibo de reserva para alquiler" (mismo texto que el modelo de Word) en PDF y en imagen.
 // Todo se dibuja en esta computadora; lo que se guarda queda en la tabla documentos_generados.
-import { numeroALetras, LOGO_URL, abrirModal, cerrarModal } from "./comun.js?v=202612301023";
-import { GARANTIAS, valoresContrato, generarBorrador } from "./contrato-borrador.js?v=202612301023";
+import { numeroALetras, LOGO_URL, abrirModal, cerrarModal } from "./comun.js?v=202612301045";
+import { GARANTIAS, valoresContrato, generarBorrador } from "./contrato-borrador.js?v=202612301045";
 
 const MEMBRETE_URL = new URL("membrete.png", LOGO_URL).href;
 const MESES = ["enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto", "septiembre", "octubre", "noviembre", "diciembre"];
@@ -141,7 +141,7 @@ function formRes(d) {
   </div></section>${panelVista("Mandar la reserva", true)}</div>`;
 }
 const panelVista = (titulo, pdf) => `<section class="panel doc-vista"><h2>${titulo}</h2>
-  <div class="row" style="flex-wrap:wrap">${pdf ? `<button type="button" class="btn primary" data-dacc="pdf">Descargar PDF</button>` : ""}<button type="button" class="btn ${pdf ? "" : "primary"}" data-dacc="compartir">Compartir / WhatsApp</button><button type="button" class="btn" data-dacc="copiar">Copiar imagen</button><button type="button" class="btn" data-dacc="png">Descargar imagen</button><button type="button" class="btn" data-dacc="guardar">Guardar</button><button type="button" class="btn" data-dacc="nuevo">Empezar de cero</button>${pdf ? `<button type="button" class="btn" data-dacc="contrato" title="Abre Nuevo contrato con los datos de esta reserva">Cargar contrato con esta reserva</button><button type="button" class="btn" data-dacc="word" title="Arma el contrato en Word con los datos de la reserva">Contrato en Word (borrador)</button>` : ""}</div>
+  <div class="row" style="flex-wrap:wrap">${pdf ? `<button type="button" class="btn primary" data-dacc="pdf">Descargar PDF</button>` : ""}<button type="button" class="btn ${pdf ? "" : "primary"}" data-dacc="compartir">Compartir / WhatsApp</button><button type="button" class="btn" data-dacc="copiar">Copiar imagen</button><button type="button" class="btn" data-dacc="png">Descargar imagen</button><button type="button" class="btn" data-dacc="guardar">Guardar</button><button type="button" class="btn" data-dacc="nuevo">Empezar de cero</button>${pdf ? `<button type="button" class="btn" data-dacc="contrato" title="Abre Nuevo contrato con los datos de esta reserva">Cargar contrato con esta reserva</button><button type="button" class="btn" data-dacc="word" title="Arma el contrato en Word con los datos de la reserva">Contrato en Word (borrador)</button>` : `<button type="button" class="btn" data-dacc="word" title="Arma el contrato renovado en Word con los datos del contrato, del inquilino y del garante">Contrato en Word (borrador)</button>`}</div>
   <p class="muted" style="margin:8px 0">En la compu: <b>Copiar imagen</b> y pegala en el chat de WhatsApp Web (Ctrl+V). En el celular: <b>Compartir</b>.</p>
   <div class="doc-canvas"><canvas id="doc-cv"></canvas></div></section>`;
 
@@ -180,6 +180,12 @@ async function alClic(ev) {
   const a = b.dataset.dacc; if (!a) return;
   const ren = st.tab === "renovacion", d = ren ? st.ren : st.res;
   if (a === "nuevo") { if (ren) st.ren = renNueva(); else st.res = resNueva(); return montarDocumentos(X); }
+  if (a === "word" && ren) {
+    const c = d.contrato_id && X.S.contratos.get(+d.contrato_id); if (!c) return X.toast("Elegí el contrato a renovar", "bad");
+    const pi = X.P(c.inquilino_id);
+    return modalWord({ nombre: pi.nombre, dni: pi.dni || "", email: pi.email || "", domicilio: c.direccion, localidad: c.localidad || "", direccion: c.direccion,
+      anios: d.anios, ajuste: d.ajuste, alquiler: d.alquiler, deposito: d.alquiler }, { contrato: c, inicio: d.primer_mes ? d.primer_mes + "-01" : "" });
+  }
   if (a === "word") { if (!(d.nombre || "").trim()) return X.toast("Completá al menos quién reserva", "bad"); return modalWord(d); }
   if (a === "contrato") { if (!(d.nombre || "").trim() && !(d.direccion || "").trim()) return X.toast("Completá al menos quién reserva o la dirección", "bad"); return X.contratoDesdeReserva(d, d.fecha); }
   if (!ren && !(d.nombre || "").trim()) return X.toast("Completá el nombre de quien reserva", "bad");
@@ -218,12 +224,23 @@ async function alClic(ev) {
 function bajar(url, nombre) { const a = document.createElement("a"); a.href = url; a.download = nombre; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 4000); }
 
 /* ---------- borrador del contrato en Word ---------- */
-function modalWord(r) {
+// garantes que completaron su ficha: primero los del contrato que se renueva, después los que nombran al inquilino o la dirección
+function garantesPara(r, c) {
+  const pal = (t) => new Set(String(t || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().split(/[^a-z0-9]+/).filter((w) => w.length > 2));
+  const nom = pal(r.nombre), dir = pal(r.direccion), puntos = (g) => {
+    if (c && g.contrato_id === c.id) return 100;
+    const gc = g.contrato_id && X.S.contratos.get(g.contrato_id);
+    let n = 0; for (const w of pal(g.inquilino_texto)) if (nom.has(w)) n += 3; for (const w of pal([g.propiedad_texto, gc && gc.direccion].join(" "))) if (dir.has(w)) n += 2;
+    return n; };
+  return (X.S.garantes || []).map((g) => ({ g, p: puntos(g) })).sort((a, b) => b.p - a.p || (a.g.created_at < b.g.created_at ? 1 : -1));
+}
+function modalWord(r, ctx = {}) {
+  const gars = garantesPara(r, ctx.contrato), sug = gars.filter((x) => x.p >= 3);
   const props = [...X.S.personas.values()].filter((p) => p.tipo === "propietario").sort((a, b) => a.nombre.localeCompare(b.nombre, "es"));
   const clave = (t) => String(t || "").toLowerCase().replace(/[^a-z0-9]/g, "");
   const previo = [...X.S.contratos.values()].filter((c) => clave(c.direccion) === clave(r.direccion)).sort((a, b) => (a.inicio < b.inicio ? 1 : -1))[0];
-  const prop = previo ? X.P(previo.propietario_id) : null;
-  const hoy = hoyISO(), d = new Date(); const ini = new Date(d.getFullYear(), d.getMonth() + 1, 1).toISOString().slice(0, 10);
+  const prop = ctx.contrato ? X.P(ctx.contrato.propietario_id) : previo ? X.P(previo.propietario_id) : null;
+  const hoy = hoyISO(), d = new Date(); const ini = ctx.inicio || new Date(d.getFullYear(), d.getMonth() + 1, 1).toISOString().slice(0, 10);
   const opt = (v, t, sel) => `<option value="${v}" ${sel ? "selected" : ""}>${t}</option>`;
   abrirModal(`<div class="mh"><div><h2>Contrato en Word (borrador)</h2><div class="muted">${e(r.nombre || "")}${r.direccion ? " · " + e(r.direccion) : ""}</div></div><button class="x" data-cerrar aria-label="Cerrar">×</button></div>
   <div class="form" id="cw">
@@ -234,6 +251,10 @@ function modalWord(r) {
     <label>Inicio del contrato<input type="date" id="cw-ini" value="${ini}"></label>
     <label>Fecha de firma<input type="date" id="cw-firma" value="${hoy}"></label>
     <div class="full form" id="cw-fiador" style="margin:0;padding:0">
+      <label class="full">Garante que completó su ficha<select id="cw-gsel"><option value="">— Ninguno: lo escribo a mano —</option>
+        ${sug.length ? `<optgroup label="Sugeridos">${sug.map((x) => `<option value="${e(x.g.id)}">${e(x.g.nombre)} · DNI ${e(x.g.dni || "—")}</option>`).join("")}</optgroup>` : ""}
+        ${gars.length > sug.length ? `<optgroup label="Otros garantes">${gars.filter((x) => x.p < 3).map((x) => `<option value="${e(x.g.id)}">${e(x.g.nombre)} · DNI ${e(x.g.dni || "—")}</option>`).join("")}</optgroup>` : ""}</select></label>
+      ${sug.length > 1 ? `<p class="full muted" style="margin:0">Hay ${sug.length} garantes sugeridos: el contrato tiene lugar para uno, el otro se agrega a mano en Word.</p>` : ""}
       <label>Fiador<select id="cw-ftrato">${opt("Sr.", "Sr.", true)}${opt("Sra.", "Sra.")}</select></label>
       <label>Nombre del fiador (opcional)<input type="text" id="cw-fnom" placeholder="Apellido, Nombre"></label>
       <label>DNI del fiador (opcional)<input type="text" id="cw-fdni" inputmode="numeric"></label>
@@ -242,6 +263,10 @@ function modalWord(r) {
     <div class="full row"><button type="button" class="btn primary" id="cw-ok">Descargar borrador</button></div>
   </div>`);
   const m = document.getElementById("modal");
+  const gsel = m.querySelector("#cw-gsel");
+  const ponerGarante = () => { const g = (X.S.garantes || []).find((x) => x.id === gsel.value); if (!g) return;
+    m.querySelector("#cw-fnom").value = g.nombre; m.querySelector("#cw-fdni").value = g.dni || ""; };
+  gsel.addEventListener("change", ponerGarante); if (sug.length) { gsel.value = sug[0].g.id; ponerGarante(); }
   const verFiador = () => { m.querySelector("#cw-fiador").hidden = m.querySelector('[name="cw-gar"]:checked').value !== "fiador"; };
   m.querySelectorAll('[name="cw-gar"]').forEach((x) => x.addEventListener("change", verFiador)); verFiador();
   m.querySelector("#cw-ok").addEventListener("click", async (ev) => {
@@ -251,7 +276,9 @@ function modalWord(r) {
     btn.disabled = true; btn.textContent = "Armando el Word…";
     try {
       const vals = valoresContrato({ ...r, trato: v("#cw-itrato") }, { garantia, propietario: persona || { nombre: nomP }, propTrato: v("#cw-ptrato"), inicio: v("#cw-ini"), firma: v("#cw-firma"),
-        fiador: garantia === "fiador" ? { trato: v("#cw-ftrato"), nombre: v("#cw-fnom"), dni: v("#cw-fdni") } : null });
+        fiador: garantia === "fiador" ? (() => { const g = (X.S.garantes || []).find((x) => x.id === gsel.value);
+          const f = { trato: v("#cw-ftrato"), nombre: v("#cw-fnom"), dni: v("#cw-fdni") };
+          return g && g.dni === f.dni.replace(/\D/g, "") ? { ...f, cuit: g.cuit, estado_civil: g.estado_civil, email: g.email } : f; })() : null });
       const { blob, faltan } = await generarBorrador(X.sb, garantia, vals);
       const nombre = `Contrato BORRADOR ${r.direccion || ""} ${apellido(r.nombre)}`.replace(/[\\/:*?"<>|]+/g, " ").replace(/\s+/g, " ").trim() + ".docx";
       bajar(URL.createObjectURL(blob), nombre); cerrarModal();

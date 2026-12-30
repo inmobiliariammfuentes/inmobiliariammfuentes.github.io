@@ -3,7 +3,7 @@
 // guardadas en la base (tabla "recursos", solo el equipo). Completa los «campos» con los datos de la
 // reserva y del propietario; lo que falta queda resaltado en amarillo como "COMPLETAR: …".
 // Todo se arma en esta computadora: nada se manda a servicios externos.
-import { numeroALetras } from "./comun.js?v=202612301023";
+import { numeroALetras } from "./comun.js?v=202612301045";
 
 const MESES = ["enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto", "septiembre", "octubre", "noviembre", "diciembre"];
 const PERIODO = { 1: ["mes", "meses", "MENSUALMENTE", "mensual", "un"], 2: ["bimestre", "bimestres", "BIMESTRALMENTE", "bimestral", "dos"], 3: ["trimestre", "trimestres", "TRIMESTRALMENTE", "trimestral", "tres"],
@@ -29,6 +29,11 @@ export function cuilDe(dni, mujer) {
   if (v === 10) { pre = "23"; v = mujer ? 4 : 9; }
   return `${pre}-${d.padStart(8, "0")}-${v}`;
 }
+
+// datos que completó el garante en su ficha (garante.html)
+const cuitTexto = (x) => { const d = String(x || "").replace(/\D/g, ""); return d.length === 11 ? `${d.slice(0, 2)}-${d.slice(2, 10)}-${d.slice(10)}` : ""; };
+const estadoCivil = (x, mujer) => { const t = String(x || "").trim(); if (!t) return "";
+  return t.includes("/") ? t.replace(/o\/a$/i, mujer ? "a" : "o").toLowerCase() : t.toLowerCase(); };
 
 let jszip = null;
 function cargarJSZip() {
@@ -57,8 +62,8 @@ export function valoresContrato(r, o) {
     periodo: per[0], periodos: per[1], ajuste_adverbio: per[2], ajuste_adjetivo: per[3], ajuste_letras: per[4], ajuste_n: String(aj),
     alquiler_letras: alq ? enLetras(alq) : "", alquiler_num: alq ? miles(alq) : "", deposito_letras: dep ? enLetras(dep) : "", deposito_num: dep ? miles(dep) : "",
     servicios: String(r.servicios || "").trim(),
-    F_nombre: natural(F.nombre).toUpperCase(), F_dni: conPuntos(F.dni), F_cuit: cuilDe(F.dni, mF), F_el: mF ? "la Sra." : "el Sr.", F_denominado: mF ? "denominada" : "denominado",
-    F_nacionalidad: mF ? "argentina" : "argentino", F_nacido: mF ? "nacida" : "nacido", F_nacimiento: "", F_estado_civil: "", F_domicilio: "", F_email: "", F_inmueble: "", F_conyuge: "",
+    F_nombre: natural(F.nombre).toUpperCase(), F_dni: conPuntos(F.dni), F_cuit: cuitTexto(F.cuit) || cuilDe(F.dni, mF), F_el: mF ? "la Sra." : "el Sr.", F_denominado: mF ? "denominada" : "denominado",
+    F_nacionalidad: mF ? "argentina" : "argentino", F_nacido: mF ? "nacida" : "nacido", F_nacimiento: "", F_estado_civil: estadoCivil(F.estado_civil, mF), F_domicilio: "", F_email: F.email || "", F_inmueble: "", F_conyuge: "",
     caucion_codigo: "", caucion_apoderado: "", caucion_apoderado_dni: "",
     _mujer: { L: mL, I: mI },
   };
