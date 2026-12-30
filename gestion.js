@@ -4,18 +4,19 @@ import {
   estadoContrato, ESTADOS, contratoActivo, ultimoPeriodo, ajustesValidos, montoEn, comisionDe, deuda, deudaCargos, divisionLineas, division, proximoAjuste,
   toast, abrirModal, cerrarModal, copiar, mensajeError, wa, normCel, fmtCel, rutaArchivo, achicarImagen, verArchivo, ETIQUETA_ARCHIVO, ARCHIVOS_OK,
   pdfRecibo, pdfLiquidacion, pdfAumentos, lineasRecibo, imprimirPdf, alternarTema, botonTema, LOGO_URL, esUSD, serviciosControl, SERVICIOS_SUG, FRECUENCIAS,
-} from "./comun.js?v=202612301045";
-import { iniciarChat } from "./chat.js?v=202612301045";
-import { alternarFlotante, iniciarFlotante } from "./flotante.js?v=202612301045";
-import { revisarDatos, vistaCalidad, corregiblesFormato, csvCalidad } from "./calidad.js?v=202612301045";
-import { modoMovil, esCelularReal, VISTAS_MOVIL, barraMovil, vistaBuscar, vistaRecibos, vistaLiquidar, htmlRecibos, elegirVersion, mostrarInstalarGestion } from "./movil.js?v=202612301045";
-import { iniciarIntercom, alternarIntercom } from "./intercom.js?v=202612301045";
-import { cargarPerso, perso, persoTema, salirPerso, vistasVisibles, abrirPersonalizar } from "./personalizar.js?v=202612301045";
-import { iniciarCalculadora } from "./calculadora.js?v=202612301045";
-import { redondear, redondearCalculo, controlRedondeo, imagenAumento, imagenDetalle, textoDetalle, textoAumento, enviarImagen, modalImagenHtml, calculadoraHtml, progresion, resultadoHtml } from "./aumentos.js?v=202612301045";
-import { vDocumentos, montarDocumentos, abrirRenovacion as docRenovacion, tabDocumentos } from "./documentos.js?v=202612301045";
-import { leerTextoWord, detectarDatos, claveDireccion } from "./contrato-word.js?v=202612301045";
-import { cargarIndices, calcularAumento, calcularDesdeInicio, indiceAutomatico, FUENTES } from "./indices.js?v=202612301045";
+} from "./comun.js?v=202612301053";
+import { iniciarChat } from "./chat.js?v=202612301053";
+import { cargarCV, cargarImagen, detectarEsquinas, enderezar, editorEsquinas, pdfDnis } from "./dni.js?v=202612301053";
+import { alternarFlotante, iniciarFlotante } from "./flotante.js?v=202612301053";
+import { revisarDatos, vistaCalidad, corregiblesFormato, csvCalidad } from "./calidad.js?v=202612301053";
+import { modoMovil, esCelularReal, VISTAS_MOVIL, barraMovil, vistaBuscar, vistaRecibos, vistaLiquidar, htmlRecibos, elegirVersion, mostrarInstalarGestion } from "./movil.js?v=202612301053";
+import { iniciarIntercom, alternarIntercom } from "./intercom.js?v=202612301053";
+import { cargarPerso, perso, persoTema, salirPerso, vistasVisibles, abrirPersonalizar } from "./personalizar.js?v=202612301053";
+import { iniciarCalculadora } from "./calculadora.js?v=202612301053";
+import { redondear, redondearCalculo, controlRedondeo, imagenAumento, imagenDetalle, textoDetalle, textoAumento, enviarImagen, modalImagenHtml, calculadoraHtml, progresion, resultadoHtml } from "./aumentos.js?v=202612301053";
+import { vDocumentos, montarDocumentos, abrirRenovacion as docRenovacion, tabDocumentos } from "./documentos.js?v=202612301053";
+import { leerTextoWord, detectarDatos, claveDireccion } from "./contrato-word.js?v=202612301053";
+import { cargarIndices, calcularAumento, calcularDesdeInicio, indiceAutomatico, FUENTES } from "./indices.js?v=202612301053";
 
 const $ = (s) => document.querySelector(s);
 // usuarios del equipo sin email: "lucia" se guarda como lucia@equipo.inmobiliariammfuentes.com
@@ -1600,7 +1601,13 @@ async function abrirFicha(id) {
     const gs = garDe(c.id);
     cuerpo = `<p class="muted">Mandá el link del formulario: cada garante completa sus datos y saca las fotos del DNI, y queda cargado en este contrato.</p>
       <div class="row"><button class="btn primary" data-garlink="${c.id}">Mandar link a los garantes</button><button class="btn" data-garasig="${c.id}">Asignar uno que ya completó</button></div>
-      ${gs.length ? tablaGarantes(gs, false) : `<div class="empty">Todavía no hay garantes cargados en este contrato.</div>`}`;
+      ${gs.length ? tablaGarantes(gs, false) : `<div class="empty">Todavía no hay garantes cargados en este contrato.</div>`}
+      <h2>DNI del inquilino</h2>
+      <div class="row">${["frente", "dorso"].map((l) => { const f = (pi.dni_fotos || []).find((x) => x.lado === l);
+        return `<label class="btn">${f ? `✓ ${l === "frente" ? "Frente" : "Dorso"} cargado · cambiar` : `Cargar ${l}`}<input type="file" accept="image/*" hidden data-dnisubir="${pi.id}" data-lado="${l}"></label>${f ? `<button class="btn small" data-archivo="${esc(f.path)}">Ver ${l}</button>` : ""}`; }).join("")}</div>
+      <h2>Para la firma</h2>
+      <p class="muted">Una hoja A4 con el DNI del inquilino y de los garantes a tamaño real, frente y dorso, y lugar para la firma. Las fotos se enderezan y recortan solas; si alguna queda mal, se ajusta a mano.</p>
+      <div class="row"><button class="btn primary" data-dniimprimir="${c.id}">Imprimir DNI para la firma</button></div>`;
   } else cuerpo = formContrato(c);
   abrirModal(`<div class="mh"><div><h2>${esc(c.direccion)}</h2><div class="row muted">${c.carpeta ? `Carpeta ${c.carpeta} ·` : ""} ${fecha(c.inicio)} al ${fecha(c.fin)} ${chipEstado(c)}</div></div><button class="x" data-cerrar aria-label="Cerrar">×</button></div>
   <dl class="dl">
@@ -1609,7 +1616,7 @@ async function abrirFicha(id) {
     <div><dt>Forma de pago</dt><dd>${formaDe(c)}</dd></div><div><dt>Honorarios</dt><dd>${comisionDe(c, S.cfg)}%</dd></div><div><dt>Índice</dt><dd>${esc(c.indice)} cada ${c.ajuste_meses} meses</dd></div>
   </dl>
   <div class="row"><button class="btn primary" data-cobrar="${c.id}">Cobrar en oficina</button>${wa(pi.telefono) ? `<a class="btn" href="${wa(pi.telefono)}" target="_blank" rel="noopener">WhatsApp inquilino</a>` : ""}${wa(pp.telefono) ? `<a class="btn" href="${wa(pp.telefono)}" target="_blank" rel="noopener">WhatsApp propietario</a>` : ""}</div>
-  <div class="tabs" role="tablist">${tab("cuenta", "Estado de cuenta")}${tab("ajustes", "Ajustes de precio")}${tab("datos", "Datos del contrato")}${tab("garantes", `Garantes${garDe(c.id).length ? " (" + garDe(c.id).length + ")" : ""}`)}</div>${cuerpo}`, true);
+  <div class="tabs" role="tablist">${tab("cuenta", "Estado de cuenta")}${tab("ajustes", "Ajustes de precio")}${tab("datos", "Datos del contrato")}${tab("garantes", `Garantes y DNI${garDe(c.id).length ? " (" + garDe(c.id).length + ")" : ""}`)}</div>${cuerpo}`, true);
   if (fichaTab === "cuenta") {
     const { data } = await sb.from("archivos").select("*").eq("contrato_id", c.id).order("created_at", { ascending: false }).limit(60);
     const el = document.getElementById("docs-ficha");
@@ -2140,6 +2147,67 @@ async function guardarGarante(f, v) {
   if (error) { toast(mensajeError(error), "bad"); return; }
   Object.assign(g, cambios); toast("Garante guardado"); cerrarModal(); render();
 }
+/* ---- DNI: hoja A4 para firmar ---- */
+async function fotoDe(path) {
+  const { data, error } = await sb.storage.from("documentos").download(path); if (error) throw error;
+  return cargarImagen(URL.createObjectURL(data));
+}
+async function modalDnis(cid) {
+  const c = S.contratos.get(+cid); if (!c) return;
+  const pi = P(c.inquilino_id), gs = garDe(c.id);
+  const ps = [{ rol: "Inquilino", nombre: natural(pi.nombre), dni: pi.dni || "", fotos: pi.dni_fotos || [] },
+    ...gs.map((g) => ({ rol: "Garante", nombre: g.nombre, dni: g.dni || "", fotos: g.fotos || [] }))];
+  S.dni = { c, ps, items: [] };
+  abrirModal(`<div class="mh"><div><h2>DNI para la firma</h2><div class="muted">${esc(c.direccion)} · revisá cada foto antes de imprimir</div></div><button class="x" data-cerrar aria-label="Cerrar">×</button></div>
+  <div id="dni-lista">${ps.map((p, i) => `<section class="dni-persona"><h3>${esc(p.rol)}: ${esc(p.nombre)}${p.dni ? ` <span class="muted">DNI ${esc(p.dni)}</span>` : ""}</h3>
+    <div class="dni-par">${["frente", "dorso"].map((l) => `<div class="dni-caja" id="dni-${i}-${l}"><span class="muted">${(p.fotos || []).some((f) => f.lado === l) ? "Acomodando la foto…" : `Sin foto del ${l}`}</span></div>`).join("")}</div></section>`).join("")}</div>
+  <div class="row" style="margin-top:12px"><button class="btn primary" data-dniaccion="imprimir">Imprimir</button><button class="btn" data-dniaccion="pdf">Descargar PDF</button></div>`, true);
+  cargarCV().catch(() => {});
+  for (const [i, p] of ps.entries()) for (const l of ["frente", "dorso"]) {
+    const f = p.fotos.find((x) => x.lado === l); if (!f) continue;
+    const it = { i, l, img: null, esq: null, giro: 0, canvas: null }; S.dni.items.push(it);
+    try { it.img = await fotoDe(f.path); try { it.esq = await detectarEsquinas(it.img); } catch {} it.canvas = await enderezar(it.img, it.esq); }
+    catch (e) { const b = $(`#dni-${i}-${l}`); if (b) b.innerHTML = `<span class="chip bad">No se pudo abrir la foto</span>`; continue; }
+    pintarDni(it);
+  }
+}
+function pintarDni(it) {
+  const b = $(`#dni-${it.i}-${it.l}`); if (!b) return;
+  b.innerHTML = ""; it.canvas.className = "dni-card"; b.appendChild(it.canvas);
+  const k = S.dni.items.indexOf(it);
+  b.insertAdjacentHTML("beforeend", `<div class="row dni-btns">${it.esq ? "" : '<span class="chip warn">No encontré los bordes: ajustala</span>'}<button class="btn small" data-dnigirar="${k}">Girar</button><button class="btn small" data-dniajustar="${k}">Ajustar a mano</button><button class="btn small ghost" data-dnioriginal="${k}">Foto entera</button></div>`);
+}
+async function accionDni(d) {
+  const it = S.dni?.items[+(d.dnigirar ?? d.dniajustar ?? d.dnioriginal ?? d.dniaplicar)];
+  if (d.dnigirar != null) { it.giro = (it.giro + 180) % 360; it.canvas = await enderezar(it.img, it.esq, it.giro); return pintarDni(it); }
+  if (d.dnioriginal != null) { it.esq = null; it.canvas = await enderezar(it.img, null, it.giro); return pintarDni(it); }
+  if (d.dniajustar != null) {
+    const b = $(`#dni-${it.i}-${it.l}`); it.ed = editorEsquinas(it.img, it.esq);
+    b.innerHTML = '<p class="muted" style="margin:0">Mové los 4 puntos a las esquinas de la tarjeta.</p>'; b.appendChild(it.ed.canvas);
+    b.insertAdjacentHTML("beforeend", `<div class="row dni-btns"><button class="btn small primary" data-dniaplicar="${S.dni.items.indexOf(it)}">Listo</button></div>`); return;
+  }
+  if (d.dniaplicar != null) { it.esq = it.ed.esquinas(); it.canvas = await enderezar(it.img, it.esq, it.giro); return pintarDni(it); }
+  if (d.dniaccion) {
+    const pers = S.dni.ps.map((p, i) => ({ ...p, frente: S.dni.items.find((x) => x.i === i && x.l === "frente")?.canvas || null, dorso: S.dni.items.find((x) => x.i === i && x.l === "dorso")?.canvas || null }));
+    const doc = pdfDnis(pers, `${S.dni.c.direccion} - Contrato de locación`);
+    if (d.dniaccion === "imprimir") imprimirPdf(doc); else doc.save(`DNI ${S.dni.c.direccion}.pdf`.replace(/[\\/:*?"<>|]+/g, " "));
+  }
+}
+async function subirDniInquilino(inp) {
+  const pid = +inp.dataset.dnisubir, lado = inp.dataset.lado, file = inp.files[0]; if (!file) return;
+  const p = S.personas.get(pid); if (!p) return;
+  toast("Subiendo la foto…");
+  const f = await achicarImagen(file, 2000), ext = (f.type || "").includes("png") ? "png" : "jpg";
+  const path = `p/${pid}/dni-${lado}-${Date.now()}.${ext}`;
+  const { error } = await sb.storage.from("documentos").upload(path, f, { contentType: f.type || "image/jpeg" });
+  if (error) { toast(mensajeError(error), "bad"); return; }
+  const fotos = [...(p.dni_fotos || []).filter((x) => x.lado !== lado), { lado, path }];
+  const { error: e2 } = await sb.from("personas").update({ dni_fotos: fotos }).eq("id", pid);
+  if (e2) { toast(mensajeError(e2), "bad"); return; }
+  p.dni_fotos = fotos; toast("Foto del DNI guardada");
+  const c = [...S.contratos.values()].find((x) => x.inquilino_id === pid && document.querySelector(`[data-dniimprimir="${x.id}"]`));
+  if (c) { fichaTab = "garantes"; await abrirFicha(c.id); }
+}
 function mensajeLinkGarante(link, c) {
   return `Hola! Te escribimos de ${S.cfg.nombre || "la inmobiliaria"}. Para la garantía${c ? ` del alquiler de ${c.direccion}` : " del alquiler"}, cada garante tiene que completar sus datos y adjuntar las fotos del DNI (frente y dorso) en este formulario: ${link}\nSe completa desde el celular en un par de minutos.`;
 }
@@ -2225,7 +2293,7 @@ async function leerComprobantes(files) {
       ${hechos === S.lc.length ? `<div class="row"><button class="btn primary" data-a="lc-guardar">Guardar los marcados</button><span class="muted">Solo se completan los datos que el propietario no tiene cargados.</span></div>` : ""}`;
   };
   pintar();
-  const { leerComprobante } = await import("./comprobante-ocr.js?v=202612301045");
+  const { leerComprobante } = await import("./comprobante-ocr.js?v=202612301053");
   const nombresProp = props.map((p) => p.nombre);
   for (const x of S.lc) {
     if (!$("#lc-res")) return;
@@ -2277,7 +2345,7 @@ async function ocrPersona(file) {
   const res = $("#pe-ocr-res"), f = $("#f-persona"); if (!res || !f) return;
   res.innerHTML = `<span class="muted">Leyendo el comprobante…</span>`;
   try {
-    const { leerComprobante } = await import("./comprobante-ocr.js?v=202612301045");
+    const { leerComprobante } = await import("./comprobante-ocr.js?v=202612301053");
     const r = await leerComprobante(file, (p) => { if (res.isConnected) res.innerHTML = `<span class="muted">Leyendo el comprobante… ${p}%</span>`; }, [f.elements.nombre?.value || ""]);
     S.ocrOpc = r.opciones || [];
     const campos = [["cbu", "CBU / CVU", r.cbu], ["alias", "Alias", r.alias], ["titular", "Titular", r.titular], ["banco", "Banco", r.banco]];
@@ -2387,6 +2455,8 @@ document.addEventListener("click", async (ev) => {
     if (d.contrato) { abrirContrato(d.contrato); return; }
     if (d.ficha) { fichaTab = "cuenta"; await abrirFicha(d.ficha); return; }
     if (d.garver) { await modalGarante(d.garver); return; }
+    if (d.dniimprimir) { await modalDnis(d.dniimprimir); return; }
+    if (d.dnigirar != null || d.dniajustar != null || d.dnioriginal != null || d.dniaplicar != null || d.dniaccion) { await accionDni(d); return; }
     if (d.garlink) { await linkGaranteContrato(d.garlink); return; }
     if (d.garasig) { modalAsignarGarante(d.garasig); return; }
     if (d.garasignar) { const [gid, cid] = d.garasignar.split("|"); const { error } = await sb.from("garantes").update({ contrato_id: +cid, revisado: true }).eq("id", gid);
@@ -2856,3 +2926,5 @@ async function iniciar() {
   setInterval(async () => { const antes = pendientesRevisar().length; await cargarEnvios().catch(() => {}); if (pendientesRevisar().length !== antes) render(); }, 120000);
 }
 iniciar();
+
+document.addEventListener("change", (e) => { const t = e.target; if (t.matches?.("[data-dnisubir]")) subirDniInquilino(t).catch((x) => toast(mensajeError(x), "bad")); });
