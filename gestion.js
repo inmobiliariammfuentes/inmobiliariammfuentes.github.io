@@ -4,18 +4,18 @@ import {
   estadoContrato, ESTADOS, contratoActivo, ultimoPeriodo, ajustesValidos, montoEn, comisionDe, deuda, deudaCargos, divisionLineas, division, proximoAjuste,
   toast, abrirModal, cerrarModal, copiar, mensajeError, wa, normCel, fmtCel, rutaArchivo, achicarImagen, verArchivo, ETIQUETA_ARCHIVO, ARCHIVOS_OK,
   pdfRecibo, pdfLiquidacion, pdfAumentos, lineasRecibo, imprimirPdf, alternarTema, botonTema, LOGO_URL, esUSD, serviciosControl, SERVICIOS_SUG, FRECUENCIAS,
-} from "./comun.js?v=202612141842";
-import { iniciarChat } from "./chat.js?v=202612141842";
-import { alternarFlotante, iniciarFlotante } from "./flotante.js?v=202612141842";
-import { revisarDatos, vistaCalidad, corregiblesFormato, csvCalidad } from "./calidad.js?v=202612141842";
-import { modoMovil, esCelularReal, VISTAS_MOVIL, barraMovil, vistaBuscar, vistaRecibos, vistaLiquidar, htmlRecibos, elegirVersion, mostrarInstalarGestion } from "./movil.js?v=202612141842";
-import { iniciarIntercom, alternarIntercom } from "./intercom.js?v=202612141842";
-import { cargarPerso, perso, persoTema, salirPerso, vistasVisibles, abrirPersonalizar } from "./personalizar.js?v=202612141842";
-import { iniciarCalculadora } from "./calculadora.js?v=202612141842";
-import { redondear, redondearCalculo, controlRedondeo, imagenAumento, imagenDetalle, textoDetalle, textoAumento, enviarImagen, modalImagenHtml, calculadoraHtml, progresion, resultadoHtml } from "./aumentos.js?v=202612141842";
-import { vDocumentos, montarDocumentos, abrirRenovacion as docRenovacion, tabDocumentos } from "./documentos.js?v=202612141842";
-import { leerTextoWord, detectarDatos, claveDireccion } from "./contrato-word.js?v=202612141842";
-import { cargarIndices, calcularAumento, calcularDesdeInicio, indiceAutomatico, FUENTES } from "./indices.js?v=202612141842";
+} from "./comun.js?v=202612301023";
+import { iniciarChat } from "./chat.js?v=202612301023";
+import { alternarFlotante, iniciarFlotante } from "./flotante.js?v=202612301023";
+import { revisarDatos, vistaCalidad, corregiblesFormato, csvCalidad } from "./calidad.js?v=202612301023";
+import { modoMovil, esCelularReal, VISTAS_MOVIL, barraMovil, vistaBuscar, vistaRecibos, vistaLiquidar, htmlRecibos, elegirVersion, mostrarInstalarGestion } from "./movil.js?v=202612301023";
+import { iniciarIntercom, alternarIntercom } from "./intercom.js?v=202612301023";
+import { cargarPerso, perso, persoTema, salirPerso, vistasVisibles, abrirPersonalizar } from "./personalizar.js?v=202612301023";
+import { iniciarCalculadora } from "./calculadora.js?v=202612301023";
+import { redondear, redondearCalculo, controlRedondeo, imagenAumento, imagenDetalle, textoDetalle, textoAumento, enviarImagen, modalImagenHtml, calculadoraHtml, progresion, resultadoHtml } from "./aumentos.js?v=202612301023";
+import { vDocumentos, montarDocumentos, abrirRenovacion as docRenovacion, tabDocumentos } from "./documentos.js?v=202612301023";
+import { leerTextoWord, detectarDatos, claveDireccion } from "./contrato-word.js?v=202612301023";
+import { cargarIndices, calcularAumento, calcularDesdeInicio, indiceAutomatico, FUENTES } from "./indices.js?v=202612301023";
 
 const $ = (s) => document.querySelector(s);
 // usuarios del equipo sin email: "lucia" se guarda como lucia@equipo.inmobiliariammfuentes.com
@@ -100,8 +100,9 @@ async function cargarTodo(liviano = false) {
     traerTodo("contrato_servicios").catch(() => []), traerTodo("servicio_marcas").catch(() => []), traerTodo("archivos", (q) => q.eq("categoria", "boleta")).catch(() => []),
     traerTodo("pedidos_datos").catch(() => []),
     traerTodo("pago_items", (q) => q.gt("adm_diferida", 0).is("adm_dif_liq", null)).catch(() => []),
+    traerTodo("garantes", (q) => q.order("created_at", { ascending: false })).catch(() => []),
     traerTodo("solicitudes_reserva", (q) => q.eq("estado", "nueva")).catch(() => []),
-  ]).then((r) => { S.nPedForm = r.pop().length; return r; });
+  ]).then((r) => { S.nPedForm = r.pop().length; S.garantes = r.pop(); return r; });
   S.difs = difs;
   S.pedidos = new Map(); for (const x of ped) { const y = S.pedidos.get(x.persona_id); if (!y || x.created_at > y.created_at) S.pedidos.set(x.persona_id, x); }
   S.cs = agrupar(csv, "contrato_id"); S.sm = smk; S.boletas = agrupar(bol, "contrato_id");
@@ -157,7 +158,7 @@ async function refrescarEnVivo() {
 function cambioRemoto() { clearTimeout(tCambio); tCambio = setTimeout(refrescarEnVivo, 1500); }
 function sincronizarEnVivo() {
   const ch = sb.channel("cambios-sistema");
-  for (const t of ["pagos", "cargos", "liquidaciones", "contratos", "ajustes", "conceptos_fijos", "adelantos", "personas"]) ch.on("postgres_changes", { event: "*", schema: "public", table: t }, cambioRemoto);
+  for (const t of ["pagos", "cargos", "liquidaciones", "contratos", "ajustes", "conceptos_fijos", "adelantos", "personas", "garantes"]) ch.on("postgres_changes", { event: "*", schema: "public", table: t }, cambioRemoto);
   ch.subscribe();
   // por si se corta la conexión: al volver a la pestaña y cada 3 minutos se revisa igual
   document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible" && Date.now() - (S.ultCarga || 0) > 30000) refrescarEnVivo(); });
@@ -232,7 +233,7 @@ function render() {
   renderNav();
   if (!S.cargado) { $("#main").innerHTML = `<div class="cargando">Cargando contratos…</div>`; return; }
   const v = { "m-buscar": vMBuscar, "m-recibos": vMRecibos, "m-liq": vMLiq, inicio: vInicio, revisar: vRevisar, contratos: vContratos, cobrar: vCobrar, morosos: vMorosos, ajustes: vAjustes,
-    servicios: vServicios, caja: vCaja, personas: vPersonas, config: vConfig, planilla: vPlanilla, liqprop: vLiqProp, nuevo: vNuevo, contrato: vContrato, documentos: vDocumentos }[S.view] || vInicio;
+    servicios: vServicios, caja: vCaja, personas: vPersonas, garantes: vGarantes, config: vConfig, planilla: vPlanilla, liqprop: vLiqProp, nuevo: vNuevo, contrato: vContrato, documentos: vDocumentos }[S.view] || vInicio;
   $("#main").innerHTML = v();
   if (S.view === "planilla" && (S.plTab === "planilla" || S.plTab === "particular")) {
     if (S.plTab === "particular") { const box = $("#pl-conceptos .filas"); if (box && !box.children.length) { box.insertAdjacentHTML("beforeend", filaConcepto()); box.lastElementChild.querySelector("input").focus(); box.closest(".conceptos")?.scrollIntoView({ block: "center" }); } }
@@ -348,7 +349,7 @@ function vContratos() {
   const o = (k, l) => `<button data-orden="${k}" aria-pressed="${S.orden === k}">${l}</button>`;
   const titulo = { vigentes: "Contratos vigentes", porvencer: "Contratos por vencer", vencidos: "Contratos vencidos y rescindidos", todos: "Todos los contratos" }[S.filtro] || "Contratos";
   const fuera = S.q.trim() && S.filtro !== "todos" ? [...S.contratos.values()].filter((c) => !pasaFiltro(c, S.filtro) && coincide(c, S.q.trim())).length : 0;
-  return `<div class="head"><div><h1>${titulo}</h1><p>${list.length} ${list.length === 1 ? "contrato" : "contratos"}${S.q.trim() ? " encontrados" : ""}</p></div><div class="row"><button class="btn" data-vista="ajustes" title="Aumentos del mes, aumento por grupo, calculadora y exportar">Aumentos del mes${nAum ? ` <span class="n-btn">${nAum}</span>` : ""}</button><button class="btn" data-vista="servicios" title="Control de las boletas de servicios (luz, gas, agua, ABL) que mandan los inquilinos">Boletas de servicios${nServ ? ` <span class="n-btn">${nServ}</span>` : ""}</button><button class="btn" data-vista="personas" title="Lista de inquilinos y propietarios, datos faltantes, control de calidad y nueva persona">Inquilinos y propietarios</button><button class="btn primary" data-a="nuevo-contrato">Nuevo contrato</button></div></div>
+  return `<div class="head"><div><h1>${titulo}</h1><p>${list.length} ${list.length === 1 ? "contrato" : "contratos"}${S.q.trim() ? " encontrados" : ""}</p></div><div class="row"><button class="btn" data-vista="ajustes" title="Aumentos del mes, aumento por grupo, calculadora y exportar">Aumentos del mes${nAum ? ` <span class="n-btn">${nAum}</span>` : ""}</button><button class="btn" data-vista="servicios" title="Control de las boletas de servicios (luz, gas, agua, ABL) que mandan los inquilinos">Boletas de servicios${nServ ? ` <span class="n-btn">${nServ}</span>` : ""}</button><button class="btn" data-vista="personas" title="Lista de inquilinos y propietarios, datos faltantes, control de calidad y nueva persona">Inquilinos y propietarios</button><button class="btn" data-vista="garantes" title="Garantes que completaron la ficha, link del formulario y fotos del DNI">Garantes${garNuevos() ? ` <span class="n-btn">${garNuevos()}</span>` : ""}</button><button class="btn primary" data-a="nuevo-contrato">Nuevo contrato</button></div></div>
   <label class="buscador"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
   <input type="search" id="q" placeholder="Buscar contrato por dirección, inquilino, propietario, DNI o carpeta" value="${esc(S.q)}" aria-label="Buscar contratos" autocomplete="off"></label>
   ${fuera ? `<div class="buscador-ayuda">También hay ${fuera} ${fuera === 1 ? "coincidencia" : "coincidencias"} en otros estados · <button class="link" data-filtro="todos">Ver todos</button></div>` : ""}
@@ -1595,6 +1596,11 @@ async function abrirFicha(id) {
     <div class="tw"><table><thead><tr><th>Desde</th><th class="num">Anterior</th><th class="num">%</th><th class="num">Nuevo alquiler</th><th>Cargado</th><th></th></tr></thead><tbody>
     <tr><td>Monto base${c.origen === "SPOT" ? " (importado de SPOT)" : ""}</td><td></td><td></td><td class="num">${money(c.monto_base, c)}</td><td></td><td></td></tr>
     ${aj.map((a) => `<tr><td>${periodo(a.desde)}</td><td class="num">${money(a.monto_anterior, c)}</td><td class="num">${a.pct != null ? (+a.pct).toFixed(2) + "%" : "—"}</td><td class="num">${money(a.monto, c)}</td><td class="num">${fecha(a.created_at)}</td><td class="num"><button class="btn small" data-ajimg="${a.id}">Imagen</button> <button class="btn small danger" data-anularajuste="${a.id}">Anular</button></td></tr>`).join("")}</tbody></table></div>`;
+  } else if (fichaTab === "garantes") {
+    const gs = garDe(c.id);
+    cuerpo = `<p class="muted">Mandá el link del formulario: cada garante completa sus datos y saca las fotos del DNI, y queda cargado en este contrato.</p>
+      <div class="row"><button class="btn primary" data-garlink="${c.id}">Mandar link a los garantes</button><button class="btn" data-garasig="${c.id}">Asignar uno que ya completó</button></div>
+      ${gs.length ? tablaGarantes(gs, false) : `<div class="empty">Todavía no hay garantes cargados en este contrato.</div>`}`;
   } else cuerpo = formContrato(c);
   abrirModal(`<div class="mh"><div><h2>${esc(c.direccion)}</h2><div class="row muted">${c.carpeta ? `Carpeta ${c.carpeta} ·` : ""} ${fecha(c.inicio)} al ${fecha(c.fin)} ${chipEstado(c)}</div></div><button class="x" data-cerrar aria-label="Cerrar">×</button></div>
   <dl class="dl">
@@ -1603,7 +1609,7 @@ async function abrirFicha(id) {
     <div><dt>Forma de pago</dt><dd>${formaDe(c)}</dd></div><div><dt>Honorarios</dt><dd>${comisionDe(c, S.cfg)}%</dd></div><div><dt>Índice</dt><dd>${esc(c.indice)} cada ${c.ajuste_meses} meses</dd></div>
   </dl>
   <div class="row"><button class="btn primary" data-cobrar="${c.id}">Cobrar en oficina</button>${wa(pi.telefono) ? `<a class="btn" href="${wa(pi.telefono)}" target="_blank" rel="noopener">WhatsApp inquilino</a>` : ""}${wa(pp.telefono) ? `<a class="btn" href="${wa(pp.telefono)}" target="_blank" rel="noopener">WhatsApp propietario</a>` : ""}</div>
-  <div class="tabs" role="tablist">${tab("cuenta", "Estado de cuenta")}${tab("ajustes", "Ajustes de precio")}${tab("datos", "Datos del contrato")}</div>${cuerpo}`, true);
+  <div class="tabs" role="tablist">${tab("cuenta", "Estado de cuenta")}${tab("ajustes", "Ajustes de precio")}${tab("datos", "Datos del contrato")}${tab("garantes", `Garantes${garDe(c.id).length ? " (" + garDe(c.id).length + ")" : ""}`)}</div>${cuerpo}`, true);
   if (fichaTab === "cuenta") {
     const { data } = await sb.from("archivos").select("*").eq("contrato_id", c.id).order("created_at", { ascending: false }).limit(60);
     const el = document.getElementById("docs-ficha");
@@ -2067,6 +2073,91 @@ function modalPersona(id) {
   if (id) estadoPedido(p.id);
 }
 
+/* ================= garantes (ficha que completa el garante en garante.html) ================= */
+const garDe = (cid) => (S.garantes || []).filter((g) => g.contrato_id === cid);
+const garNuevos = () => (S.garantes || []).filter((g) => !g.contrato_id && !g.revisado).length;
+const LINK_GARANTE = () => new URL("garante.html", PORTAL_URL).href;
+const textoContrato = (c) => `${c.direccion} · ${inq(c)}`;
+function tablaGarantes(gs, conContrato = true) {
+  return `<div class="tw"><table><thead><tr><th>Garante</th><th>DNI / CUIT</th><th>Contacto</th>${conContrato ? "<th>Garante de</th>" : ""}<th>DNI</th><th></th></tr></thead><tbody>
+  ${gs.map((g) => { const c = g.contrato_id ? S.contratos.get(g.contrato_id) : null;
+    return `<tr><td><b>${esc(g.nombre)}</b>${!g.contrato_id && !g.revisado ? ' <span class="chip warn">Nuevo</span>' : ""}<div class="muted">${esc(g.estado_civil || "")}${g.domicilio ? " · " + esc(g.domicilio) : ""}</div><div class="muted">Completó el ${fecha(g.created_at.slice(0, 10))}</div></td>
+      <td class="mono">${esc(g.dni || "—")}<div class="muted">${esc(fmtCuit(g.cuit))}</div></td>
+      <td>${esc(g.telefono || "")}<div class="muted">${esc(g.email || "")}</div></td>
+      ${conContrato ? `<td>${c ? `<button class="link" data-ficha="${c.id}">${esc(c.direccion)}</button><div class="muted">${esc(inq(c))}</div>` : `<span class="muted">${esc([g.inquilino_texto, g.propiedad_texto].filter(Boolean).join(" · ") || "Sin asignar")}</span>`}</td>` : ""}
+      <td>${(g.fotos || []).length ? `<span class="chip ok">${g.fotos.length} foto${g.fotos.length > 1 ? "s" : ""}</span>` : '<span class="chip bad">Sin fotos</span>'}</td>
+      <td class="num"><button class="btn small" data-garver="${g.id}">Ver</button></td></tr>`; }).join("")}</tbody></table></div>`;
+}
+const fmtCuit = (x) => { const d = String(x || "").replace(/\D/g, ""); return d.length === 11 ? `${d.slice(0, 2)}-${d.slice(2, 10)}-${d.slice(10)}` : d; };
+function vGarantes() {
+  const q = S.q.trim().toLowerCase(), todos = S.garantes || [];
+  const list = todos.filter((g) => { const c = g.contrato_id ? S.contratos.get(g.contrato_id) : null;
+    return !q || [g.nombre, g.dni, g.cuit, g.telefono, g.email, g.inquilino_texto, g.propiedad_texto, c && textoContrato(c)].join(" ").toLowerCase().includes(q); });
+  const sinAsignar = list.filter((g) => !g.contrato_id), asignados = list.filter((g) => g.contrato_id);
+  return `<div class="head"><div><h1>Garantes</h1><p>${todos.length} cargados · los completan ellos mismos con el link del formulario (datos y fotos del DNI).</p></div>
+    <div class="row"><button class="btn" data-vista="contratos">Volver a contratos</button><button class="btn" data-a="garante-copiar">Copiar link del formulario</button><button class="btn primary" data-a="garante-wa">Mandar link por WhatsApp</button></div></div>
+  <label class="buscador"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+  <input type="search" id="q" placeholder="Buscar garante por nombre, DNI, CUIT, inquilino o dirección" value="${esc(S.q)}" aria-label="Buscar garantes" autocomplete="off"></label>
+  <section class="panel"><h2>Sin asignar a un contrato${sinAsignar.length ? ` (${sinAsignar.length})` : ""}</h2>${sinAsignar.length ? tablaGarantes(sinAsignar) : `<div class="empty">No hay garantes sin asignar.</div>`}</section>
+  <section class="panel"><h2>Asignados a contratos${asignados.length ? ` (${asignados.length})` : ""}</h2>${asignados.length ? tablaGarantes(asignados) : `<div class="empty">Todavía no hay garantes asignados.</div>`}</section>`;
+}
+function opcionesContratos() {
+  return [...S.contratos.values()].filter((c) => !c.rescindido && c.fin >= isoHoy().slice(0, 7)).sort((a, b) => a.direccion.localeCompare(b.direccion, "es"))
+    .map((c) => `<option value="${esc(textoContrato(c))}" data-id="${c.id}"></option>`).join("");
+}
+async function modalGarante(id) {
+  const g = (S.garantes || []).find((x) => x.id === id); if (!g) return;
+  const c = g.contrato_id ? S.contratos.get(g.contrato_id) : null;
+  const campo = (k, l, extra = "") => `<label>${l}<input type="text" name="${k}" value="${esc(g[k] || "")}" ${extra}></label>`;
+  abrirModal(`<div class="mh"><div><h2>${esc(g.nombre)}</h2><div class="muted">Garante · completó la ficha el ${fecha(g.created_at.slice(0, 10))}</div></div><button class="x" data-cerrar aria-label="Cerrar">×</button></div>
+  <div class="g-fotos" id="gar-fotos">${(g.fotos || []).length ? '<span class="muted">Cargando fotos…</span>' : '<span class="chip bad">No subió fotos del DNI</span>'}</div>
+  <form class="form" id="f-garante" data-id="${g.id}">
+    <label class="full">Garante del contrato<input type="text" name="contrato" list="dl-gar-c" value="${esc(c ? textoContrato(c) : "")}" placeholder="Elegí el contrato (dirección · inquilino)"></label>
+    <datalist id="dl-gar-c">${opcionesContratos()}</datalist>
+    ${!c && (g.inquilino_texto || g.propiedad_texto) ? `<p class="full muted" style="margin:0">El garante escribió: ${esc([g.inquilino_texto && "inquilino " + g.inquilino_texto, g.propiedad_texto && "propiedad " + g.propiedad_texto].filter(Boolean).join(" · "))}</p>` : ""}
+    <label class="full">Nombre completo<input type="text" name="nombre" value="${esc(g.nombre)}" required></label>
+    ${campo("dni", "DNI", 'inputmode="numeric"')}${campo("cuit", "CUIT / CUIL", 'inputmode="numeric"')}
+    ${campo("estado_civil", "Estado civil")}${campo("telefono", "Teléfono")}
+    <label class="full">Domicilio real actual<input type="text" name="domicilio" value="${esc(g.domicilio || "")}"></label>
+    <label class="full">Email<input type="email" name="email" value="${esc(g.email || "")}"></label>
+    <label class="full">Notas internas<textarea name="notas" rows="2">${esc(g.notas || "")}</textarea></label>
+    <div class="full row"><button class="btn primary" type="submit">Guardar</button>${wa(g.telefono) ? `<a class="btn" href="${wa(g.telefono)}" target="_blank" rel="noopener">WhatsApp</a>` : ""}<span class="grow"></span><button class="btn danger" type="button" data-garborrar="${g.id}">Borrar garante</button></div>
+  </form>`, true);
+  if (!g.revisado) { await sb.from("garantes").update({ revisado: true }).eq("id", g.id); g.revisado = true; }
+  const box = $("#gar-fotos"); if (!box || !(g.fotos || []).length) return;
+  const urls = await Promise.all(g.fotos.map((f) => sb.storage.from("documentos").createSignedUrl(f.path, 3600).then((r) => [f, r.data?.signedUrl])));
+  if (box.isConnected) box.innerHTML = urls.map(([f, u]) => u ? `<a href="${esc(u)}" target="_blank" rel="noopener" title="Abrir ${f.lado} en grande"><img src="${esc(u)}" alt="DNI ${esc(f.lado)}"><div class="muted">DNI ${esc(f.lado)}</div></a>` : `<span class="chip bad">No se pudo abrir el ${esc(f.lado)}</span>`).join("");
+}
+async function guardarGarante(f, v) {
+  const id = f.dataset.id, g = (S.garantes || []).find((x) => x.id === id); if (!g) return;
+  let contrato_id = null;
+  if (v.contrato.trim()) { const o = [...f.querySelectorAll("#dl-gar-c option")].find((x) => x.value === v.contrato.trim());
+    contrato_id = o ? +o.dataset.id : g.contrato_id && textoContrato(S.contratos.get(g.contrato_id) || { direccion: "" }) === v.contrato.trim() ? g.contrato_id : undefined;
+    if (contrato_id === undefined) { toast("Elegí el contrato de la lista", "bad"); return; } }
+  const cambios = { contrato_id, nombre: v.nombre.trim(), dni: v.dni.replace(/\D/g, ""), cuit: v.cuit.replace(/\D/g, ""), estado_civil: v.estado_civil.trim(), telefono: v.telefono.trim(),
+    domicilio: v.domicilio.trim(), email: v.email.trim().toLowerCase(), notas: v.notas.trim() || null, revisado: true };
+  const { error } = await sb.from("garantes").update(cambios).eq("id", id);
+  if (error) { toast(mensajeError(error), "bad"); return; }
+  Object.assign(g, cambios); toast("Garante guardado"); cerrarModal(); render();
+}
+function mensajeLinkGarante(link, c) {
+  return `Hola! Te escribimos de ${S.cfg.nombre || "la inmobiliaria"}. Para la garantía${c ? ` del alquiler de ${c.direccion}` : " del alquiler"}, cada garante tiene que completar sus datos y adjuntar las fotos del DNI (frente y dorso) en este formulario: ${link}\nSe completa desde el celular en un par de minutos.`;
+}
+async function linkGaranteContrato(cid) {
+  const c = S.contratos.get(+cid); if (!c) return;
+  const t = await rpc("crear_link_garante", { p_contrato: c.id }); if (!t || t === true) return;
+  const msg = mensajeLinkGarante(new URL("garante.html?c=" + t, PORTAL_URL).href, c), tel = P(c.inquilino_id).telefono;
+  copiar(msg);
+  if (wa(tel)) { window.open(waMensaje(tel, msg), "_blank", "noopener"); toast("Se abrió el WhatsApp del inquilino para que se lo pase a sus garantes (el mensaje también quedó copiado)"); }
+  else toast("Mensaje copiado: pegalo en el WhatsApp del garante o del inquilino");
+}
+function modalAsignarGarante(cid) {
+  const c = S.contratos.get(+cid), libres = (S.garantes || []).filter((g) => !g.contrato_id);
+  abrirModal(`<div class="mh"><div><h2>Asignar garante</h2><div class="muted">${esc(c.direccion)} · ${esc(inq(c))}</div></div><button class="x" data-cerrar aria-label="Cerrar">×</button></div>
+  ${libres.length ? `<div class="tw"><table><tbody>${libres.map((g) => `<tr><td><b>${esc(g.nombre)}</b><div class="muted">DNI ${esc(g.dni || "—")} · completó el ${fecha(g.created_at.slice(0, 10))}${g.inquilino_texto || g.propiedad_texto ? " · escribió: " + esc([g.inquilino_texto, g.propiedad_texto].filter(Boolean).join(" · ")) : ""}</div></td>
+    <td class="num"><button class="btn small primary" data-garasignar="${g.id}|${c.id}">Asignar</button></td></tr>`).join("")}</tbody></table></div>` : `<div class="empty">No hay garantes sin asignar. Mandá el link del formulario desde la ficha del contrato.</div>`}`);
+}
+
 /* ================= link para que la persona complete sus datos ================= */
 async function estadoPedido(pid) {
   const el = $("#pedido-estado"); if (!el) return;
@@ -2134,7 +2225,7 @@ async function leerComprobantes(files) {
       ${hechos === S.lc.length ? `<div class="row"><button class="btn primary" data-a="lc-guardar">Guardar los marcados</button><span class="muted">Solo se completan los datos que el propietario no tiene cargados.</span></div>` : ""}`;
   };
   pintar();
-  const { leerComprobante } = await import("./comprobante-ocr.js?v=202612141842");
+  const { leerComprobante } = await import("./comprobante-ocr.js?v=202612301023");
   const nombresProp = props.map((p) => p.nombre);
   for (const x of S.lc) {
     if (!$("#lc-res")) return;
@@ -2186,7 +2277,7 @@ async function ocrPersona(file) {
   const res = $("#pe-ocr-res"), f = $("#f-persona"); if (!res || !f) return;
   res.innerHTML = `<span class="muted">Leyendo el comprobante…</span>`;
   try {
-    const { leerComprobante } = await import("./comprobante-ocr.js?v=202612141842");
+    const { leerComprobante } = await import("./comprobante-ocr.js?v=202612301023");
     const r = await leerComprobante(file, (p) => { if (res.isConnected) res.innerHTML = `<span class="muted">Leyendo el comprobante… ${p}%</span>`; }, [f.elements.nombre?.value || ""]);
     S.ocrOpc = r.opciones || [];
     const campos = [["cbu", "CBU / CVU", r.cbu], ["alias", "Alias", r.alias], ["titular", "Titular", r.titular], ["banco", "Banco", r.banco]];
@@ -2295,6 +2386,18 @@ document.addEventListener("click", async (ev) => {
     if (d.a === "nuevo-staff") { abrirModal(`<div class="mh"><h2>Sumar persona al equipo</h2><button class="x" data-cerrar aria-label="Cerrar">×</button></div><form class="form" id="f-staff"><label>Nombre<input type="text" id="st-nombre" name="nombre" required></label><label>Usuario<input type="text" id="st-email" name="email" required autocomplete="off" autocapitalize="none" placeholder="Ej.: lucia (sin espacios)"><span class="muted">No hace falta email. Si prefieren, pueden poner un email.</span></label><label>Rol<select id="st-rol" name="rol"><option value="operador">Operador (cobra, aprueba, liquida)</option><option value="admin">Administrador (además configura y gestiona el equipo)</option></select></label><div class="full row"><button class="btn primary" type="submit">Crear usuario</button></div><div class="full" id="st-res"></div></form>`); return; }
     if (d.contrato) { abrirContrato(d.contrato); return; }
     if (d.ficha) { fichaTab = "cuenta"; await abrirFicha(d.ficha); return; }
+    if (d.garver) { await modalGarante(d.garver); return; }
+    if (d.garlink) { await linkGaranteContrato(d.garlink); return; }
+    if (d.garasig) { modalAsignarGarante(d.garasig); return; }
+    if (d.garasignar) { const [gid, cid] = d.garasignar.split("|"); const { error } = await sb.from("garantes").update({ contrato_id: +cid, revisado: true }).eq("id", gid);
+      if (error) { toast(mensajeError(error), "bad"); return; } const g = S.garantes.find((x) => x.id === gid); if (g) { g.contrato_id = +cid; g.revisado = true; }
+      toast("Garante asignado"); fichaTab = "garantes"; await abrirFicha(cid); return; }
+    if (d.garborrar) { if (!confirmar("¿Borrar? Tocá de nuevo")) return; const g = S.garantes.find((x) => x.id === d.garborrar);
+      const { error } = await sb.from("garantes").delete().eq("id", d.garborrar); if (error) { toast(mensajeError(error), "bad"); return; }
+      if (g && (g.fotos || []).length) await sb.storage.from("documentos").remove(g.fotos.map((f) => f.path));
+      S.garantes = S.garantes.filter((x) => x.id !== d.garborrar); toast("Garante borrado"); cerrarModal(); render(); return; }
+    if (d.a === "garante-copiar") { copiar(LINK_GARANTE()); toast("Link copiado: " + LINK_GARANTE()); return; }
+    if (d.a === "garante-wa") { const m = mensajeLinkGarante(LINK_GARANTE()); copiar(m); window.open("https://wa.me/?text=" + encodeURIComponent(m), "_blank", "noopener"); return; }
     if (d.fichatab) { fichaTab = d.fichatab; await abrirFicha(d.id); return; }
     if (d.persona) { modalPersona(d.persona); return; }
     if (d.administrar) { const [cid, si] = d.administrar.split("|"), c = S.contratos.get(+cid);
@@ -2521,6 +2624,7 @@ document.addEventListener("submit", async (ev) => {
   bloquear(true);
   try {
     if (f.id === "f-login") return await login(v);
+    if (f.id === "f-garante") return await guardarGarante(f, v);
     if (f.id === "f-grupo-buscar") { const pid = idPersonaDesdeTexto(v.propietario, "propietario"); if (!pid) { toast("Elegí el propietario de la lista", "bad"); return; }
       S.grupo = { pid, propTxt: v.propietario, calle: v.calle, filas: grupoContratos(pid, v.calle), nuevo: {}, pct: {}, desde: ymSumar(ymHoy(), 1) }; pintarGrupo(); return; }
     if (f.id === "f-calcaum") { S.calcAum = v; const filas = progresion(S.indices, { monto: +v.monto, inicio: v.inicio, meses: +v.meses, indice: v.indice }, S.cfg); S.calcRes = { v, filas };
